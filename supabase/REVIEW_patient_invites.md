@@ -163,3 +163,92 @@ placeholder in Authentication, Emails, Templates). The app calls `/auth/v1/resen
 sets the new password. Both are rate limited by Supabase; the Dashboard rate limits
 and custom SMTP must be configured first. For a small supervised pilot a physiotherapist
 or administrator resetting passwords by hand is an acceptable stop-gap.
+
+## Local verification (Android work)
+
+Run on 2026-12-05 against the **local Docker stack only** (Supabase CLI 3.5.0 through
+`npx`, image `supabase/postgres:17.12.0.006`, project id `kinetism-local`). Nothing was
+run against Kinetism-Dev (`jyibhybrxxvkwbhzxqmk`): no `link`, `db push`, `secrets set` or
+`functions deploy`. The "checked by reading" statements above are now also backed by
+these runs, for the local stack.
+
+### Existing migrations: applied unchanged
+
+`20261130000001_kinetism_schema.sql` and `20261201000001_patient_invites.sql` applied
+cleanly to a fresh local database, first on `supabase start` and again on every
+`supabase db reset`. **Neither file was changed.** (Their header comments still say they
+were never run against a database; that remains true for every hosted database.)
+
+### pgTAP results
+
+| Suite | Fresh database | With `seed.sql` loaded |
+| --- | --- | --- |
+| `tests/rls_access.test.sql` | 26/26 pass | 26/26 pass after the test fix below (before: aborted at test 14) |
+| `tests/patient_invites.test.sql` | 58/58 pass | 58/58 pass |
+| `tests/android_push_and_overview.test.sql` (new) | 66/66 pass | 66/66 pass |
+
+Command (always name the files; `tests/` also holds the manual remote scripts, which must
+not run): `npx supabase@latest test db supabase/tests/rls_access.test.sql
+supabase/tests/patient_invites.test.sql supabase/tests/android_push_and_overview.test.sql`.
+
+Changes to existing test files (no assertion was weakened):
+
+| File | Lines | Change and reason |
+| --- | --- | --- |
+| `tests/rls_access.test.sql` | 87-88 and 103-104 | The two admin-context checks `(select status from public.exercise_plans)` read **every** plan in the database. With the local seed loaded this raised "more than one row returned by a subquery" and aborted the suite. They now read the test's own plan (`where id = '20000000-...-0000000000a1'`), which is what they were checking. Test defect (not hermetic), not a migration bug. |
+| `tests/rls_access.test.sql`, `tests/patient_invites.test.sql` | 3-4 | Header comment "NOT RUN YET" replaced by the local run date. Comment only. |
+
+### Configuration
+
+* `supabase init` (CLI 3.x) wrote `supabase/config.jsonc` (3.x uses JSONC instead of
+  `config.toml`) and `supabase/.gitignore`. Changed: `project_id` = `kinetism-local`,
+  `functions.push-notify.verify_jwt` = `false`; `auth.email.enable_confirmations` was
+  already `false` (local stack only, commented as such).
+* There is still **no link file** (`supabase/.temp/project-ref` does not exist), so
+  `db push`, `secrets set` and `functions deploy` cannot silently target a project; the
+  documented commands name it with `--remote=jyibhybrxxvkwbhzxqmk`.
+* `.temp/`, `.branches/` and `.env` files are git-ignored (root and `supabase/.gitignore`).
+
+### New: `20261205000001_android_push_and_overview.sql` (proposed, not applied)
+
+Additive only (no existing row, table or policy changed): `pg_net`,
+`device_push_tokens` + RLS + `register_push_token`, the `notifications_push` trigger,
+`public.notifications` added to `supabase_realtime` (idempotent DO block), and the
+`physio_patient_overview` view. Checked locally:
+
+* Token isolation (other users cannot see, change, delete or forge rows; anon has no
+  access; the owner column cannot be updated), upsert and token hand-over, refusal of
+  empty tokens and of callers without a user id.
+* The trigger is silent without the Vault secrets, queues exactly one POST with the
+  `x-kinetism-secret` header when both exist and the recipient has a device, skips
+  recipients without devices, and a failing request (invalid URL) never blocks the insert.
+* End to end on the local stack: notification insert, trigger, `pg_net`, Kong, the
+  `push-notify` function (`200 {"skipped":"fcm_not_configured"}`); with a throwaway fake
+  service account the function loaded the device with the service-role key and counted
+  the rejected Google OAuth call as failed. Wrong or missing secret: 401.
+* Realtime: a patient subscribed to INSERTs on their notifications received the new row;
+  a physiotherapist subscribing with the patient's `recipient_id` filter received nothing.
+* The overview returns assigned patients to a physiotherapist and the own record to a
+  patient; computed columns checked on a fixture (activity, 7-day sessions, unconfirmed
+  assessments, pending plans, active plan, latest/previous confirmed grade, drop flag,
+  latest provisional grade, affected side only, simulator rows ignored).
+
+Residual risks and decisions for you:
+
+* **`pg_net` grants.** On Supabase, enabling `pg_net` grants `anon` and `authenticated`
+  usage on schema `net` (platform default; verified locally). Queued requests (including
+  the `x-kinetism-secret` header, briefly, until the background worker sends them) and
+  responses live there. They are not reachable through the API as long as `net` is not
+  added to the exposed API schemas: never expose it. A hardening option is to revoke
+  those grants.
+* **Payload.** As specified, the trigger posts the whole notification row (including a
+  reminder's `body`) to the Edge Function inside Supabase. The function never forwards
+  it to FCM; pushes carry generic text and ids only. Sending only ids would be stricter.
+* **Simulator data** is excluded from `sessions_last_7d` and `last_activity_at`
+  (practice, not activity). Change the two `data_source = 'live'` filters if you want it counted.
+* **Shared-secret rotation** needs two steps (function secret, then Vault); requests in
+  between get 401 and are not retried (the notification row itself is unaffected).
+* **Local stack exposure.** Docker publishes the local ports on all interfaces; the
+  local database password is the public default `postgres`.
+* The manual concurrency test (two sessions claiming one code, test plan step 3 above)
+  was not part of this run and is still open.
