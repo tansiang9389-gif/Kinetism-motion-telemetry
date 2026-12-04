@@ -4,15 +4,23 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod arm3d;
+mod armpose;
+mod auth;
 mod clinical;
 mod demo;
+mod forearm;
 mod game;
+mod grading;
 mod kinematics;
 mod math;
 mod model;
+mod pnf3d;
+mod scenarios;
 mod sensor;
 mod sim;
 mod store;
+mod supabase;
 mod theme;
 mod tracker;
 mod ui;
