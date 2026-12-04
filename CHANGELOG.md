@@ -2,6 +2,51 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.0.0] - 2026-12-05
+
+### Added
+
+- **Kinetism for Android** (`apps/kinetism_android`), a native app (Kotlin,
+  Jetpack Compose) for patients with their caregivers and for physiotherapists,
+  on the shared Supabase backend:
+  - Patients connect the `Physio_A` Bluetooth pair, a Wi-Fi `KIN1` board or the
+    simulator, calibrate with the desktop's two-pose method, measure shoulder
+    abduction and elbow flexion, and get a provisional MMT estimate graded at the
+    peak of the attempt. Their physiotherapist confirms the final grade.
+  - The exercises of the approved plan are played as 3D games (PNF D1/D2 fruit
+    slicing and the reach games) with voice encouragement, prescribed reps and the
+    caregiver's instructions, after an optional draw-the-apple warm-up. Only rounds
+    against a currently approved plan item are saved; warm-ups and simulator rounds
+    are practice.
+  - Physiotherapists see their patients with flags (plan to review, grades to
+    confirm, inactivity, grade drops, not linked), confirm or override grades,
+    approve plans with a validity period, register patients, create single-use
+    invitation codes and send reminders.
+  - Progress per muscle (body map, daily MMT grid, trends, streaks, draft
+    recovery guidelines) and PDF progress reports to share.
+  - Works offline first: recordings are saved on the phone and uploaded when
+    there is a connection, never twice and never under another person's login.
+  - Daily reminders on the phone, and push notifications for plan decisions and
+    physiotherapist reminders when Firebase is configured.
+  - A demo with synthetic patients and a simulated sensor, without an account,
+    a server or hardware.
+  - The clinical, calibration and game logic is ported from the desktop app with
+    every Rust test, and was cross-checked against the desktop code on thousands
+    of randomized scenarios.
+- **Backend** (`supabase/`): a local development stack (`config.jsonc`,
+  synthetic `seed.sql`), push tokens, a push trigger and the `push-notify` Edge
+  Function (FCM), notifications on Realtime, and a physiotherapist overview view,
+  with pgTAP tests. The two existing migrations now apply and pass their tests on
+  a local stack, unchanged.
+- GitHub Actions (`kinetism-android.yml`) checks formatting, runs the unit tests
+  and lint, builds a debug APK on pull requests, and publishes an APK for
+  `android-v*` tags.
+
+### Changed
+
+- The Flutter prototype (`apps/medical_device_app`) is now marked as legacy; the
+  native Android app supersedes it.
+
 ## [0.1.0.0] - 2026-11-11
 
 ### Added
