@@ -1,0 +1,69 @@
+package com.kinetism.app.ui.games
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.kinetism.app.MainActivity
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.FileOutputStream
+
+/** Opens an exercise of the demo patient's approved plan from the home screen: the play screen's briefing. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PlayBriefingWalkthroughTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun waitForText(
+        text: String,
+        substring: Boolean = false,
+    ) = compose.waitUntil(15_000) { compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun theDemoPatientOpensAnApprovedExercise() {
+        waitForText("Try the demo")
+        compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
+        waitForText("Hello, Siti", substring = true)
+        waitForText("Play")
+        compose.onAllNodesWithText("Play").onFirst().performScrollTo()
+        // The play screen runs a per-frame loop: drive the clock by hand from here on.
+        compose.mainClock.autoAdvance = false
+        compose.onAllNodesWithText("Play").onFirst().performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        waitForText("FROM YOUR APPROVED PLAN")
+        waitForText("Stop if it hurts", substring = true)
+        waitForText("Caregiver required")
+        waitForText("Connect a sensor first.")
+        val dir = File("build/screenshots").apply { mkdirs() }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        FileOutputStream(File(dir, "game-briefing.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun theWarmUpOpensFromHomeWithoutAPlanAndIsPracticeOnly() {
+        waitForText("Try the demo")
+        compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
+        // Wait for the plan above the warm-up card, so the button no longer moves while it is tapped.
+        waitForText("Play")
+        waitForText("Start the warm-up")
+        compose.onAllNodesWithText("Start the warm-up").onFirst().performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onAllNodesWithText("Start the warm-up").onFirst().performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        waitForText("WARM-UP · PRACTICE")
+        waitForText("Practice only: warm-up rounds are never saved.")
+    }
+}
