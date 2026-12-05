@@ -30,7 +30,7 @@ import com.kinetism.ui.R
  * [primary] is the one action colour and range of motion, [plan] means done, [ink] is a grade
  * the physiotherapist confirmed, [pencil] is what the app only estimates, [attention] means
  * somebody needs to act and [danger] means stop. Contrast and colour-blind separation are
- * checked by `PaletteContrastTest` and `PaletteCvdTest`.
+ * checked by `PaletteTest`.
  */
 @Immutable
 data class KinPalette(
