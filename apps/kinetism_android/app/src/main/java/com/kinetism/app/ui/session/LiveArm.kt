@@ -7,6 +7,7 @@ import androidx.compose.runtime.withFrameNanos
 import com.kinetism.app.AppContainer
 import com.kinetism.app.ui.PatientDeps
 import com.kinetism.data.model.PatientRow
+import com.kinetism.domain.clinical.Anthropometrics
 import com.kinetism.domain.clinical.Movement
 import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.kinematics.ArmPose
@@ -178,6 +179,16 @@ data class LiveArmState(
             } ?: peak
         return (peak - trough).coerceAtLeast(0.0)
     }
+
+    /**
+     * The attempt as it stands, judged at its peak (desktop `Attempt`): what Record saves, and
+     * what the live MMT estimate grades while the patient moves.
+     */
+    fun attempt(
+        movement: Movement,
+        arm: Anthropometrics,
+        durationS: Double = 0.0,
+    ): AttemptMeasure = AttemptMeasure(movement, side, peak(movement), peakPose(movement), rangeOfMotion(movement), durationS, arm)
 
     /** The trace of [movement] as (seconds before now, angle) pairs, oldest first. */
     fun trace(movement: Movement): List<Pair<Double, Double>> = history.mapNotNull { s ->

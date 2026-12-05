@@ -331,12 +331,12 @@ class ProgressModelTest {
         assertEquals("3-", deltoid.latestConfirmed?.value?.label)
         assertEquals(TODAY.minusDays(7), deltoid.latestConfirmed?.day)
         assertEquals(GradeChange(Trend.UP, GradeValue(2, GradeModifier.PLUS)), deltoid.change)
-        assertEquals(GradeValue(3), deltoid.pendingEstimate?.value, "yesterday's unconfirmed estimate")
-        assertEquals(TODAY.minusDays(1), deltoid.lastMeasured)
+        assertEquals(GradeValue(3), deltoid.pendingEstimate?.value, "today's unconfirmed estimate (the MMT test)")
+        assertEquals(TODAY, deltoid.lastMeasured)
         assertEquals(GradeValue(3), model.muscle(Muscle.BICEPS_BRACHII).latestConfirmed?.value)
         assertEquals(Trend.SAME, model.muscle(Muscle.BICEPS_BRACHII).change?.trend)
         assertEquals(Muscle.MIDDLE_DELTOID, model.focus?.muscle, "3- is below the biceps' 3")
-        assertEquals(mapOf(Movement.SHOULDER_ABDUCTION to TODAY.minusDays(1)), model.pendingEstimates.mapValues { it.value.day })
+        assertEquals(mapOf(Movement.SHOULDER_ABDUCTION to TODAY), model.pendingEstimates.mapValues { it.value.day })
 
         assertEquals(23, model.games.size, "18 days of games, two sessions every fourth day")
         assertEquals(3, model.streakDays, "today, yesterday and the day before; none 3 days ago")
@@ -345,7 +345,7 @@ class ProgressModelTest {
 
         val grid = model.gridGrades(deltoid)
         assertEquals(3, grid[GRID_DAYS - 1 - 7], "3- shows as grade 3 a week ago")
-        assertEquals(1, grid.count { it != null }, "yesterday's estimate is not in the grid")
+        assertEquals(1, grid.count { it != null }, "today's estimate is not in the grid")
         assertTrue(model.gridGames(model.muscle(Muscle.PECTORALIS_MAJOR)).sum() > 0, "D1 and supine games train the pectoralis")
 
         val lim = world.patients.first { it.id == DemoIds.PATIENT_B }

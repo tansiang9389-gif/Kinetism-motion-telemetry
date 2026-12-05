@@ -2,7 +2,6 @@ package com.kinetism.app.ui.patient
 
 import com.kinetism.data.backend.Timestamps
 import com.kinetism.data.model.GameSessionRow
-import com.kinetism.data.model.MeasurementRow
 import com.kinetism.data.model.MmtAssessmentRow
 import com.kinetism.data.model.PlanItemRow
 import com.kinetism.data.model.PlanRow
@@ -324,36 +323,7 @@ private fun localDay(
     zone: ZoneId,
 ): LocalDate? = Timestamps.parse(timestamp)?.atZone(zone)?.toLocalDate()
 
-/**
- * The exercise Today offers next: the first one not played today that has a game, else the first
- * not played today. Null when everything is done.
- */
-fun nextExercise(lines: List<ExerciseLine>): ExerciseLine? = lines.firstOrNull { !it.doneToday && it.hasGame } ?: lines.firstOrNull { !it.doneToday }
-
-/**
- * The best shoulder lift on [side] for each of the seven days ending [today], oldest first; null
- * for a day without a usable measurement (Today's Shoulder tile).
- */
-fun weekBest(
-    measurements: List<MeasurementRow>,
-    side: Side,
-    today: LocalDate,
-    zone: ZoneId,
-): List<Double?> {
-    val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
-    val best =
-        measurements
-            .asSequence()
-            .filter { it.movement == Movement.SHOULDER_ABDUCTION.key && Side.fromKey(it.side) == side }
-            .mapNotNull { row ->
-                val angle = row.peakAngleDeg?.takeIf { it.isFinite() } ?: return@mapNotNull null
-                localDay(row.recordedAt, zone)?.let { it to angle.coerceIn(0.0, 180.0) }
-            }.groupBy({ it.first }, { it.second })
-            .mapValues { (_, v) -> v.max() }
-    return days.map { best[it] }
-}
-
-/** What an MMT grade means, in a few plain words (the Strength tile). */
+/** What an MMT grade means, in a few plain words (the live MMT estimate, the Strength row). */
 fun gradeMeaning(grade: Int): String = when (grade.coerceIn(0, 5)) {
     0 -> "No movement yet"
     1 -> "A flicker of movement"
@@ -405,7 +375,7 @@ fun confirmedGradeLabel(row: MmtAssessmentRow): String {
 }
 
 /** A confirmed grade on a scale that also orders the + and - modifiers (desktop `rank`). */
-private fun rank(
+internal fun rank(
     grade: Int,
     modifier: GradeModifier?,
 ): Int {

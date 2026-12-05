@@ -241,6 +241,23 @@ fun movementSubtitle(movement: Movement): String = when (movement) {
     Movement.ELBOW_FLEXION -> "Biceps brachii · both sensors"
 }
 
+// ---- The MMT test
+
+/**
+ * The check Today's flow starts with, as the desktop's "START YOUR DAY": test 1 the shoulder,
+ * test 2 the elbow, then the results. Route key of [com.kinetism.app.ui.nav.AssessRoute].
+ */
+const val MMT_TEST = "mmt_test"
+
+/** The tests a check runs, in order: both for [MMT_TEST], else its one movement; none when unknown. */
+fun testQueue(key: String): List<Movement> = if (key == MMT_TEST) listOf(Movement.SHOULDER_ABDUCTION, Movement.ELBOW_FLEXION) else listOfNotNull(Movement.fromKey(key))
+
+/** A test's short name for buttons ("Next: elbow test"). */
+fun testName(movement: Movement): String = when (movement) {
+    Movement.SHOULDER_ABDUCTION -> "shoulder test"
+    Movement.ELBOW_FLEXION -> "elbow test"
+}
+
 // ---- Arm sizes
 
 /** The patient's saved arm sizes, when all three are known. */

@@ -95,6 +95,53 @@ object KinIcons {
     val Down: ImageVector by lazy { icon("down", stroke = listOf("M12 5.5V18M6.5 12.5L12 18l5.5-5.5")) }
 
     val Same: ImageVector by lazy { icon("same", stroke = listOf("M5.5 10h13M5.5 14h13")) }
+
+    /** The MMT test: a clipboard with a tick. */
+    val Test: ImageVector by lazy {
+        icon(
+            "test",
+            stroke =
+            listOf(
+                "M8 4.5H6.5A1.5 1.5 0 0 0 5 6v13a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V6a1.5 1.5 0 0 0-1.5-1.5H16",
+                "M9 3.5h6v3H9z",
+                "M9 13.5l2 2 4-4",
+            ),
+        )
+    }
+
+    /** A massage of the arm: an open hand. */
+    val Hand: ImageVector by lazy {
+        icon(
+            "hand",
+            stroke =
+            listOf(
+                "M8 14.5V6.8a1.3 1.3 0 0 1 2.6 0v4.7",
+                "M10.6 11V5.3a1.3 1.3 0 0 1 2.6 0V11",
+                "M13.2 11V6.3a1.3 1.3 0 0 1 2.6 0v5.2",
+                "M15.8 11.5V8.8a1.3 1.3 0 0 1 2.6 0v5.4a6.3 6.3 0 0 1-6.3 6.3h-.8a6.2 6.2 0 0 1-4.9-2.4l-2.7-3.6a1.35 1.35 0 0 1 2.1-1.7L8 14.5",
+            ),
+        )
+    }
+
+    /** The day's exercises all done. */
+    val Trophy: ImageVector by lazy {
+        icon(
+            "trophy",
+            stroke = listOf("M8 4.5h8V10a4 4 0 0 1-8 0z", "M8 6H5.5v1.5a3 3 0 0 0 2.8 3", "M16 6h2.5v1.5a3 3 0 0 1-2.8 3", "M12 14v3.5", "M8.5 20h7"),
+        )
+    }
+
+    val Lock: ImageVector by lazy {
+        icon(
+            "lock",
+            stroke =
+            listOf(
+                "M7 11h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 17 20H7a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 7 11z",
+                "M8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+                "M12 14.5v2",
+            ),
+        )
+    }
 }
 
 /** A circle as path data (the design draws some icons with SVG circles). */
