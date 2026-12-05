@@ -2,6 +2,42 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.0.0] - 2026-12-05
+
+### Changed
+
+- **Kinetism for Android** has its final Calm Instrument screens:
+  - Bottom tabs: Today, Exercises, Progress and Me for patients; Patients, Inbox
+    and Settings for physiotherapists.
+  - **Today** shows the day's plan as an open arc ("2/4 exercises done"), the next
+    exercise with one Start button, the apple warm-up, and the arm at a glance: the
+    best shoulder lift this week and the confirmed strength grade.
+  - **Progress** draws each measured movement as a line from where the patient
+    started (Week · Month · All), and strength per muscle: grades the
+    physiotherapist confirmed in ink, new estimates in pencil.
+  - The physiotherapist's **Patients** screen opens with three counts and a search
+    field, then groups patients into "Needs attention" and "On track", each with the
+    latest shoulder and elbow grades and chips that say why.
+  - In the games, three fields read from the stand: reps, a running score with
+    stars (the average of what was tried so far: reps, apples or targets) and the
+    shoulder angle, with End
+    round under the pause button. The result card shows the score, stars, whether
+    the round was saved for the physiotherapist, and today's plan arc with the
+    finished exercise filling in.
+- The demo no longer shows a warning banner on every screen. **Me** (Settings for a
+  physiotherapist) still says the demo is running and has Exit demo, and demo PDF
+  reports still say so on every page.
+- A dropped grade is shown in the attention colour instead of red, and a patient
+  whose only flag is grades to confirm counts as on track.
+- The front-page README leads with the native Android app and its screenshots, and
+  maps every part of the repository; the legacy Flutter prototype is a short note
+  that links to its own README.
+
+### Removed
+
+- `Unzip and put with the readme.zip`, whose files are all in the repository, the
+  unused `Kinetism prototype.png`, and 15 refinement screenshots no document uses.
+
 ## [0.2.0.0] - 2026-12-05
 
 ### Added

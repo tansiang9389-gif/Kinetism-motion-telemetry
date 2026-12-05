@@ -62,6 +62,7 @@ internal fun PhysioProgress(
     BodyMapCard(model, selected) { selected = it }
     DailyGridCard(model)
     MmtTrendCard(model, muscle)
+    RomTrendCard(model)
     GameScoreCard(model, perLevel = true)
     GuidelineCard(muscle)
     MuscleSummaryCard(model)

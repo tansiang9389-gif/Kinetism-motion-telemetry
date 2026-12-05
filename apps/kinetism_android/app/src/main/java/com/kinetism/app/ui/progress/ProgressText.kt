@@ -10,6 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /* Text shared by the progress screens and the PDF report (English, like the rest of the app). */
 
@@ -29,6 +30,54 @@ fun dateTime(
 fun percent(value: Double): String = String.format(Locale.ROOT, "%.0f%%", value)
 
 fun degrees(value: Double): String = String.format(Locale.ROOT, "%.0f°", value)
+
+/** A grade as printed on a tile: a true minus sign (3−), not a hyphen. */
+fun printedGrade(label: String): String = label.replace('-', '\u2212')
+
+/** The patient's name for a range movement (a tile title). */
+fun rangeTitle(movement: Movement): String = when (movement) {
+    Movement.SHOULDER_ABDUCTION -> "Shoulder lift"
+    Movement.ELBOW_FLEXION -> "Elbow bend"
+}
+
+/** "shoulder" in "New shoulder estimate". */
+fun movementNoun(movement: Movement): String = when (movement) {
+    Movement.SHOULDER_ABDUCTION -> "shoulder"
+    Movement.ELBOW_FLEXION -> "elbow"
+}
+
+/** The line beside a range tile's number: the period's best against where the patient started. */
+fun sinceStartText(
+    range: RangeSummary,
+    period: RangePeriod,
+): String {
+    val since = range.sinceStart?.roundToInt() ?: return "No measurement ${period.phrase}"
+    return when {
+        range.measuredDays == 1 -> "Your first measurement"
+        since > 0 -> "$since° since you started"
+        since < 0 -> "${-since}° below where you started"
+        else -> "Same as when you started"
+    }
+}
+
+fun rangeDescription(
+    range: RangeSummary,
+    period: RangePeriod,
+    side: Side,
+): String {
+    val what = "${rangeTitle(range.movement)} of the ${side.label.lowercase(Locale.ROOT)} arm"
+    val best = range.best ?: return "$what: no measurement ${period.phrase}."
+    val days = if (range.daily.size == 1) "1 day" else "${range.daily.size} days"
+    return "$what, ${period.phrase}: best ${degrees(best)} over $days with a measurement, one point per day. You started at ${degrees(range.start)}."
+}
+
+/** A muscle row's change line; the row draws the arrow as an icon. */
+fun changeWords(change: GradeChange): String = when (change.trend) {
+    Trend.UP -> "up from ${printedGrade(change.from?.label.orEmpty())}"
+    Trend.DOWN -> "down from ${printedGrade(change.from?.label.orEmpty())}"
+    Trend.SAME -> "same as last time"
+    Trend.FIRST -> "first confirmed grade"
+}
 
 /** Short row labels for the daily grid, whose label column is narrow. */
 fun gridLabel(muscle: Muscle): String = when (muscle) {

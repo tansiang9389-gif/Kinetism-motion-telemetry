@@ -7,8 +7,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.kinetism.app.ui.patient.sessionTimes
-import com.kinetism.app.ui.patient.streakDays
 import com.kinetism.app.ui.session.LiveArm
 import com.kinetism.app.ui.session.LiveArmState
 import com.kinetism.data.model.GameSessionRow
@@ -23,6 +21,7 @@ import com.kinetism.domain.game.Stage
 import com.kinetism.domain.game.pnf3d.Frame
 import com.kinetism.domain.game.pnf3d.RepResult
 import com.kinetism.domain.game.pnf3d.Round3d
+import com.kinetism.domain.game.starsFor
 import com.kinetism.domain.kinematics.ArmSkeleton
 import com.kinetism.domain.kinematics.OrbitCamera
 import com.kinetism.domain.kinematics.skeletonWithHand
@@ -38,8 +37,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.PI
@@ -126,21 +123,17 @@ data class RoundResult(
     val level: GameLevel,
     val scorePercent: Double,
     val stars: Int,
-    val points: Long,
     val reps: Int,
     val cleanReps: Int,
-    val accuracyPercent: Double,
     val maxElevationDeg: Double,
-    val bestBefore: Double?,
     val unlockLine: String?,
     /** The next level of the chain became available with this round. */
     val unlocked: Boolean,
-    val streakDays: Int,
     val save: SaveState,
     val clientId: String?,
 )
 
-/** Everything the quiet HUD shows; replaced only when something visible changed. */
+/** Everything the HUD shows; replaced only when something visible changed. */
 @Immutable
 data class HudState(
     val countdown: Int? = null,
@@ -156,6 +149,9 @@ data class HudState(
     /** Reps done and prescribed (the tally); 0 of 0 when the mode has none. */
     val repDone: Int = 0,
     val repTotal: Int = 0,
+    /** The running score ([runningScore]), null before the first rep, and its stars. */
+    val scorePercent: Int? = null,
+    val stars: Int = 0,
     /** Live shoulder angle and this round's best, when the arm is tracked. */
     val shoulderDeg: Int? = null,
     val bestDeg: Int? = null,
@@ -582,22 +578,17 @@ class PlaySession(
         val saved = row != null
         val bestBefore = bestScoreBefore(env.history, spec.item?.exerciseKey ?: spec.level.key)
         val unlocked = saved && unlockedNow(spec.level, bestBefore, session.scorePercent)
-        val times = sessionTimes(env.history) + if (saved) listOf(now) else emptyList()
         result =
             RoundResult(
                 title = spec.title,
                 level = spec.level,
                 scorePercent = session.scorePercent,
                 stars = session.stars,
-                points = session.points,
                 reps = session.reps,
                 cleanReps = session.cleanReps,
-                accuracyPercent = session.accuracyPercent,
                 maxElevationDeg = session.maxElevationDeg,
-                bestBefore = bestBefore,
                 unlockLine = unlockLine(spec.level, session.scorePercent, bestBefore, saved),
                 unlocked = unlocked,
-                streakDays = streakDays(times, LocalDate.now(), ZoneId.systemDefault()),
                 save = if (row != null) SaveState.Saving else SaveState.NotSaved(decision.notSavedReason ?: PRACTICE_NOT_SAVED),
                 clientId = row?.clientId,
             )
@@ -762,6 +753,9 @@ class PlaySession(
         hudIndex = 0
         val stage = game.stage
         val countdown = (stage as? Stage.Countdown)?.let { ceil(it.secondsLeft).toInt() }
+        val running = runningScore(game)
+        val score = running?.let(::safeRound)
+        val stars = running?.let(::starsFor) ?: 0
         put(
             when (stage) {
                 is Stage.Countdown -> 0
@@ -773,6 +767,8 @@ class PlaySession(
         put(feedbackVersion)
         put(shoulderDeg)
         put(safeRound(game.maxElevation))
+        put(score ?: -1)
+        put(stars)
         put(if (live.hasLiveData) 1 else 0)
         put(if (live.hasFreshData) 1 else 0)
         put(if (live.isCalibrated) 1 else 0)
@@ -831,6 +827,8 @@ class PlaySession(
                 simulated = live.simulated,
                 repDone = tally.first,
                 repTotal = tally.second,
+                scorePercent = score,
+                stars = stars,
                 shoulderDeg = shoulderDeg.takeIf { it != Int.MIN_VALUE },
                 bestDeg = safeRound(game.maxElevation).takeIf { shoulderDeg != Int.MIN_VALUE },
             )

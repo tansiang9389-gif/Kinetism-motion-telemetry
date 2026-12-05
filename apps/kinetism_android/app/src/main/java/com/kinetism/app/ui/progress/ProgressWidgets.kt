@@ -22,8 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kinetism.domain.clinical.Movement
@@ -34,7 +32,6 @@ import com.kinetism.ui.charts.AngleFan
 import com.kinetism.ui.charts.ChartPoint
 import com.kinetism.ui.charts.LineChart
 import com.kinetism.ui.charts.Series
-import com.kinetism.ui.components.GradeBadge
 import com.kinetism.ui.components.KCard
 import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.SectionHeader
@@ -133,33 +130,6 @@ internal fun tickLabel(
     compact: Boolean,
     unit: String = "",
 ): String = if (compact && value >= 100.0) "" else "${value.toInt()}${if (compact) "" else unit}"
-
-/** One muscle's confirmed level with its change since the previous measurement day. */
-@Composable
-internal fun MuscleLevelRow(mp: MuscleProgress) {
-    val confirmed = mp.latestConfirmed
-    val change = mp.change
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .clearAndSetSemantics { contentDescription = levelDescription(mp) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GradeBadge(confirmed?.value?.grade, label = confirmed?.value?.label, size = 48)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(mp.muscle.label, style = MaterialTheme.typography.titleSmall)
-            if (confirmed == null) {
-                Text("Not confirmed yet", style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
-            } else {
-                Text(confirmed.value.title, style = MaterialTheme.typography.bodyMedium)
-                if (change != null) Text(change.text, style = MaterialTheme.typography.bodyMedium, color = changeColor(change.trend))
-                Text("Confirmed grade from ${shortDate(confirmed.day)}", style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
-            }
-        }
-    }
-}
 
 /** Peak angle per measurement of the affected arm (one line per movement). */
 @Composable

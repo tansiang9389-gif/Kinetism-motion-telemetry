@@ -52,12 +52,17 @@ import com.kinetism.app.settings.Settings
 import com.kinetism.app.ui.auth.DISCLAIMER
 import com.kinetism.app.ui.common.KScaffold
 import com.kinetism.app.ui.common.SyncPill
+import com.kinetism.app.ui.session.SensorStatusCard
+import com.kinetism.app.ui.session.StatusLevel
+import com.kinetism.app.ui.session.sensorStatus
 import com.kinetism.data.backend.AuthState
 import com.kinetism.data.model.PatientRow
 import com.kinetism.data.repo.KinetismRepository
+import com.kinetism.domain.sensor.Source
 import com.kinetism.ui.components.Banner
 import com.kinetism.ui.components.KCard
 import com.kinetism.ui.components.KeyValue
+import com.kinetism.ui.components.PrimaryButton
 import com.kinetism.ui.components.QuietButton
 import com.kinetism.ui.components.SecondaryButton
 import com.kinetism.ui.components.SectionHeader
@@ -74,8 +79,10 @@ fun SettingsScreen(
     session: AppSession,
     repository: KinetismRepository,
     patient: PatientRow?,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onSignOut: () -> Unit,
+    /** Patients only: the sensor card opens the connection screen. */
+    onConnectSensor: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -83,6 +90,7 @@ fun SettingsScreen(
     val auth by session.authState.collectAsStateWithLifecycle()
     val sync by repository.syncState.collectAsStateWithLifecycle()
     val outbox by repository.outboxItems.collectAsStateWithLifecycle(initialValue = emptyList())
+    val sensor by container.sensorHub.snapshot.collectAsStateWithLifecycle()
     var pickTime by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
     var port by remember(settings.udpPort) { mutableStateOf(settings.udpPort.toString()) }
@@ -101,7 +109,28 @@ fun SettingsScreen(
         }
     }
 
-    KScaffold(title = "Settings", onBack = onBack) {
+    val name = signedIn?.profile?.fullName?.ifBlank { null } ?: patient?.fullName
+    KScaffold(
+        title = if (patient != null) "Me" else "Settings",
+        subtitle = name,
+        onBack = onBack,
+        largeTitle = onBack == null,
+    ) {
+        if (onConnectSensor != null) {
+            val status = sensorStatus(sensor.source, sensor.state, sensor.stats)
+            SensorStatusCard(
+                status,
+                showHints = false,
+                onClick = onConnectSensor,
+                footer = {
+                    if (sensor.source == Source.NONE || status.level == StatusLevel.ERROR) {
+                        PrimaryButton("Connect sensor", onConnectSensor)
+                    } else {
+                        SecondaryButton("Sensor settings", onConnectSensor, Modifier.fillMaxWidth())
+                    }
+                },
+            )
+        }
         KCard {
             SectionHeader("Account")
             Spacer(Modifier.height(8.dp))

@@ -200,7 +200,6 @@ private fun RangeCard(
 /** What the PDF will contain, in short. */
 @Composable
 private fun ReportPreview(report: ProgressReport) {
-    if (report.demo) Banner("DEMO report: synthetic patient and data. Every PDF page says so.", tone = Tone.WARN)
     KCard {
         SectionHeader("Patient")
         Spacer(Modifier.height(6.dp))

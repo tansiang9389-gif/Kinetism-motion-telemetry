@@ -5,9 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -116,8 +114,9 @@ class GameRenderTest {
     private fun shot(
         name: String,
         session: PlaySession,
+        planToday: PlanToday? = null,
     ) {
-        compose.setContent { KinetismTheme { GameStage(session, isDemo = true, onDone = {}) } }
+        compose.setContent { KinetismTheme { GameStage(session, isDemo = true, onDone = {}, planToday = planToday) } }
         compose.waitForIdle()
         save(name)
     }
@@ -133,10 +132,11 @@ class GameRenderTest {
         val session = session(GameLevel.PNF_D2, warmup = false, seconds = 5.6)
         shot("game-pnf-d2", session)
         compose.onNodeWithContentDescription("Pause").assertExists()
-        // The quiet HUD: reps and the angle while moving; points and stars wait for the result card.
-        compose.onNodeWithText("reps").assertExists()
-        assertTrue(compose.onAllNodesWithText("Score", substring = true).fetchSemanticsNodes().isEmpty(), "no running score")
-        assertTrue(compose.onAllNodes(hasContentDescription("points", substring = true)).fetchSemanticsNodes().isEmpty(), "no running points")
+        // Three watch-style fields: reps, the running score with its stars, the shoulder angle.
+        compose.onNodeWithContentDescription("of 2 reps", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Score", substring = true).assertExists()
+        compose.onNodeWithContentDescription("degrees, best", substring = true).assertExists()
+        compose.onNodeWithText("End round").assertExists()
     }
 
     @Test
@@ -151,7 +151,7 @@ class GameRenderTest {
         val pause = compose.onNodeWithContentDescription("Pause").fetchSemanticsNode().boundsInRoot
         val face = Color(bitmap.getPixel((pause.left + pause.width * 0.2f).toInt(), pause.center.y.toInt()))
         assertTrue(face.luminance() < 0.1f, "the HUD stays dark in White mode: $face")
-        compose.onNodeWithText("reps").assertExists()
+        compose.onNodeWithContentDescription("of 2 reps", substring = true).assertExists()
     }
 
     @Test
@@ -248,7 +248,12 @@ class GameRenderTest {
     @Test
     fun resultCard() {
         val session = session(GameLevel.ISOMETRIC, warmup = false, seconds = 40.0)
-        shot("game-result", session)
+        // This round completed the third of the day's four exercises.
+        shot("game-result", session, PlanToday(total = 4, done = 3, fresh = 2))
         compose.onNodeWithText("Play again").assertExists()
+        compose.onNodeWithText("Done").assertExists()
+        compose.onNodeWithContentDescription("of 3 stars", substring = true).assertExists()
+        compose.onNodeWithContentDescription("3 of 4 exercises done today").assertExists()
+        compose.onNodeWithText("One exercise left today").assertExists()
     }
 }

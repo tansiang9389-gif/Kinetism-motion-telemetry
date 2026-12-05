@@ -232,7 +232,7 @@ private fun AttentionCard(
             val latest = g.latestConfirmed
             val previous = g.previousConfirmed
             if (latest != null && previous != null) {
-                InfoLine("${g.movement.label}: confirmed grade dropped from ${confirmedGradeText(previous)} to ${confirmedGradeText(latest)}.", Kin.Error)
+                InfoLine("${g.movement.label}: confirmed grade dropped from ${confirmedGradeText(previous)} to ${confirmedGradeText(latest)}.", Kin.Warn)
             }
         }
         if (PatientFlag.INACTIVE in overview.flags) {
@@ -329,7 +329,7 @@ private fun ConfirmedGrade(
                 Text("Exercise level ${exerciseLevel(grade)}", style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
                 val previous = grades.previousConfirmed
                 if (grades.dropped && previous != null) {
-                    Text("Down from ${confirmedGradeText(previous)}", style = MaterialTheme.typography.bodySmall, color = Kin.Error)
+                    Text("Down from ${confirmedGradeText(previous)}", style = MaterialTheme.typography.bodySmall, color = Kin.Warn)
                 }
             }
         }

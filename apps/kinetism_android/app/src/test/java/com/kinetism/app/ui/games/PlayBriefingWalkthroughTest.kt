@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 
-/** Opens an exercise of the demo patient's approved plan from the home screen: the play screen's briefing. */
+/** Starts the next exercise of the demo patient's approved plan from Today: the play screen's briefing. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,12 +41,12 @@ class PlayBriefingWalkthroughTest {
     fun theDemoPatientOpensAnApprovedExercise() {
         waitForText("Try the demo")
         compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
-        waitForText("Hello, Siti", substring = true)
-        waitForText("Play")
-        compose.onAllNodesWithText("Play").onFirst().performScrollTo()
+        // Today's one teal action starts the next exercise of the plan ("Start PNF D2 …").
+        waitForText("Next: ", substring = true)
+        compose.onAllNodesWithText("Start ", substring = true).onFirst().performScrollTo()
         // The play screen runs a per-frame loop: drive the clock by hand from here on.
         compose.mainClock.autoAdvance = false
-        compose.onAllNodesWithText("Play").onFirst().performClick()
+        compose.onAllNodesWithText("Start ", substring = true).onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
         waitForText("From your approved plan")
         waitForText("Stop if it hurts", substring = true)
@@ -68,15 +68,15 @@ class PlayBriefingWalkthroughTest {
     }
 
     @Test
-    fun theWarmUpOpensFromHomeWithoutAPlanAndIsPracticeOnly() {
+    fun theWarmUpOpensFromTodayAndIsPracticeOnly() {
         waitForText("Try the demo")
         compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
-        // Wait for the plan above the warm-up card, so the button no longer moves while it is tapped.
-        waitForText("Play")
-        waitForText("Start the warm-up")
-        compose.onAllNodesWithText("Start the warm-up").onFirst().performScrollTo()
+        // Wait for the plan above the warm-up link, so the link no longer moves while it is tapped.
+        waitForText("Next: ", substring = true)
+        waitForText("Warm up first: draw the apple")
+        compose.onAllNodesWithText("Warm up first: draw the apple").onFirst().performScrollTo()
         compose.mainClock.autoAdvance = false
-        compose.onAllNodesWithText("Start the warm-up").onFirst().performClick()
+        compose.onAllNodesWithText("Warm up first: draw the apple").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
         waitForText("Warm-up · practice")
         waitForText("Practice only: warm-up rounds are never saved.")

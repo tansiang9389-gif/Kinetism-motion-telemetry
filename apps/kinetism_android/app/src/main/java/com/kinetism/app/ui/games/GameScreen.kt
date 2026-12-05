@@ -49,9 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,15 +58,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -76,31 +75,33 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kinetism.domain.model.GameLevel
-import com.kinetism.ui.charts.AngleFan
-import com.kinetism.ui.components.KCard
+import com.kinetism.ui.charts.PlanArc
 import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.PrimaryButton
+import com.kinetism.ui.components.Reading
 import com.kinetism.ui.components.SecondaryButton
-import com.kinetism.ui.components.SegmentBar
 import com.kinetism.ui.components.Tone
+import com.kinetism.ui.icons.KinIcons
+import com.kinetism.ui.theme.BarlowSemiCondensed
 import com.kinetism.ui.theme.Kin
 import com.kinetism.ui.theme.KinType
 import com.kinetism.ui.theme.KinetismTheme
 import kotlin.math.ln
 
-private val GOLD = Color(0xFFFFD54F)
 private val SCRIM = Color(0xFF0B141A)
 private val TEXT_SHADOW = Shadow(Color.Black.copy(alpha = 0.7f), Offset(2f, 2f), 4f)
 
 /**
  * The playing screen: portrait, screen kept on, system bars hidden, the 3D scene full screen
- * with the HUD over it, pause / skip / exit, and the result card at the end.
+ * with the HUD over it, pause / end round / exit, and the result card at the end, with
+ * [planToday]'s arc when the round belongs to the day's plan.
  */
 @Composable
 internal fun GameStage(
     session: PlaySession,
     isDemo: Boolean,
     onDone: () -> Unit,
+    planToday: PlanToday? = null,
 ) {
     val spec = session.spec ?: return
     val activity = LocalActivity.current
@@ -148,7 +149,7 @@ internal fun GameStage(
             Hud(session, hud, spec)
             when {
                 result != null -> {
-                    ResultOverlay(result, isDemo, onPlayAgain = session::playAgain, onDone = onDone)
+                    ResultOverlay(result, planToday, onPlayAgain = session::playAgain, onDone = onDone)
                 }
 
                 hud.countdown != null && !session.paused -> {
@@ -248,11 +249,12 @@ private fun hudDensity(): Density {
 }
 
 /**
- * The quiet HUD over the scene (DESIGN.md): reps with a tally and one pause button at the top,
- * the angle dial and the instruction at the bottom, and no running score while moving: points
- * and stars wait for the result card. Upright (phones) the bands keep the middle clear for the
- * arm and the fruit; sideways (tablets, where Android ignores the orientation request) the dial
- * moves to the bottom right. Pause, skip, the camera view and exit live in the pause sheet.
+ * The HUD over the scene (DESIGN.md), three watch-style fields readable from arm's length: reps
+ * and the running score with its stars at the top, beside the one pause button and End round;
+ * the shoulder angle with its best at the bottom, over the instruction. Upright (phones) the
+ * bands keep the middle clear for the arm and the fruit; sideways (tablets, where Android ignores
+ * the orientation request) the fields sit in the corners. The camera view, exit and the pain stop
+ * live in the pause sheet.
  */
 @Composable
 private fun Hud(
@@ -281,16 +283,20 @@ private fun BoxScope.UprightHud(
 ) {
     Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().testTag(HUD_TOP_TAG), verticalAlignment = Alignment.Top) {
-            Reps(spec, hud, Modifier.weight(1f))
-            if (!finished) PauseButton(session)
+            RepsField(spec, hud, Modifier.weight(1f))
+            if (!finished) {
+                ScoreField(hud)
+                Spacer(Modifier.width(14.dp))
+                RoundControls(session, spec)
+            }
         }
         Notices(session, hud, finished, Modifier.fillMaxWidth())
     }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().testTag(HUD_BOTTOM_TAG), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // The dial and the simulator share one row, so large text still leaves the scene clear.
+        // The angle and the simulator share one row, so large text still leaves the scene clear.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Box(Modifier.weight(1f)) {
-                if (!finished) AngleDial(hud)
+                if (!finished) ShoulderField(hud)
             }
             SimulatorControls(session, hud, finished, Alignment.End)
         }
@@ -305,63 +311,111 @@ private fun BoxScope.SidewaysHud(
     spec: RoundSpec,
     finished: Boolean,
 ) {
-    Reps(spec, hud, Modifier.align(Alignment.TopStart).widthIn(max = 320.dp).testTag(HUD_TOP_TAG))
-    if (!finished) PauseButton(session, Modifier.align(Alignment.TopEnd))
+    RepsField(spec, hud, Modifier.align(Alignment.TopStart).widthIn(max = 320.dp).testTag(HUD_TOP_TAG))
+    if (!finished) {
+        Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.Top) {
+            ScoreField(hud)
+            Spacer(Modifier.width(14.dp))
+            RoundControls(session, spec)
+        }
+    }
     Notices(session, hud, finished, Modifier.align(Alignment.Center).padding(bottom = 120.dp).widthIn(max = 520.dp))
     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().testTag(HUD_BOTTOM_TAG), verticalAlignment = Alignment.Bottom) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.BottomStart) {
-            SimulatorControls(session, hud, finished, Alignment.Start)
+            if (!finished) ShoulderField(hud)
         }
         Box(Modifier.weight(2.4f), contentAlignment = Alignment.BottomCenter) {
             Instruction(session, hud, finished)
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.BottomEnd) {
-            if (!finished) AngleDial(hud)
+            SimulatorControls(session, hud, finished, Alignment.End)
         }
     }
 }
 
-/** The exercise, then the rep count with its tally: with the angle and its best, three live numbers. */
+private val hudLabel = KinType.label.copy(fontSize = 15.sp, letterSpacing = 0.08.em)
+private val hudBest = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 22.sp)
+
+/** One HUD field: its name in small caps over the big reading, one described node for a screen reader. */
 @Composable
-private fun Reps(
+private fun HudField(
+    label: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier.clearAndSetSemantics { contentDescription = description }, horizontalAlignment = horizontalAlignment) {
+        Text(label.uppercase(), style = hudLabel.merge(hudText), color = Kin.Muted)
+        content()
+    }
+}
+
+/** Reps done of the prescribed ("3/8"); the noun names them (reps, rounds, apples). */
+@Composable
+private fun RepsField(
     spec: RoundSpec,
     hud: HudState,
     modifier: Modifier = Modifier,
 ) {
-    val noun = repNoun(spec.level)
-    Column(modifier) {
-        Text(
-            spec.title,
-            style = MaterialTheme.typography.titleSmall.merge(hudText),
-            color = Kin.Muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (hud.repTotal > 0) {
-            Row {
-                Text("${hud.repDone}", style = KinType.metric.merge(hudText), color = Kin.Text, modifier = Modifier.alignByBaseline())
-                Text("/${hud.repTotal}", style = KinType.metricSmall.merge(hudText), color = Kin.Muted, modifier = Modifier.alignByBaseline())
-                Text(
-                    noun,
-                    style = MaterialTheme.typography.bodyMedium.merge(hudText),
-                    color = Kin.Muted,
-                    modifier = Modifier.alignByBaseline().padding(start = 8.dp),
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            SegmentBar(
-                hud.repTotal,
-                hud.repDone,
-                Modifier.widthIn(max = 160.dp),
-                height = 8.dp,
-                gap = 5.dp,
-                description = "${hud.repDone} of ${hud.repTotal} $noun",
+    Box(modifier) {
+        if (hud.repTotal <= 0) return@Box
+        val noun = repNoun(spec.level)
+        HudField(noun, "${hud.repDone} of ${hud.repTotal} $noun") {
+            Reading(
+                "${hud.repDone}",
+                "/${hud.repTotal}",
+                KinType.metric.merge(hudText),
+                Kin.Text,
+                unitStyle = KinType.metricSmall.merge(hudText),
+                unitColor = Kin.Muted,
             )
         }
     }
 }
 
-/** The one button on the scene: 76 dp, pauses (or resumes) and opens the pause sheet. */
+/** The running score with its stars, from the first rep; a dash until then. */
+@Composable
+private fun ScoreField(hud: HudState) {
+    val score = hud.scorePercent
+    HudField(
+        "Score",
+        if (score == null) "Score: after the first rep" else "Score $score percent, ${hud.stars} of 3 stars",
+        horizontalAlignment = Alignment.End,
+    ) {
+        Reading(
+            score?.toString() ?: "–",
+            if (score != null) "%" else null,
+            KinType.metric.merge(hudText),
+            if (score != null) Kin.Text else Kin.Muted,
+            unitStyle = KinType.metricSmall.merge(hudText),
+            unitColor = Kin.Muted,
+        )
+        Spacer(Modifier.height(4.dp))
+        Stars(hud.stars, 22)
+    }
+}
+
+/** The pause button, with the round's End round (Skip apple) under it. */
+@Composable
+private fun RoundControls(
+    session: PlaySession,
+    spec: RoundSpec,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PauseButton(session)
+        Surface(
+            onClick = session::skip,
+            shape = RoundedCornerShape(20.dp),
+            color = Kin.SurfaceHi.copy(alpha = 0.92f),
+            contentColor = Kin.Text,
+        ) {
+            Text(skipLabel(spec.level), Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = 15.sp))
+        }
+    }
+}
+
+/** The one button on the scene: 72 dp, pauses (or resumes) and opens the pause sheet. */
 @Composable
 private fun PauseButton(
     session: PlaySession,
@@ -370,38 +424,25 @@ private fun PauseButton(
     val label = if (session.paused) "Resume" else "Pause"
     Surface(
         onClick = session::togglePause,
-        modifier = modifier.size(76.dp).semantics { contentDescription = label },
+        modifier = modifier.size(72.dp).semantics { contentDescription = label },
         shape = CircleShape,
         color = Kin.SurfaceHi.copy(alpha = 0.92f),
         contentColor = Kin.Text,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (session.paused) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(36.dp))
-            } else {
-                val color = Kin.Text
-                Canvas(Modifier.size(28.dp)) {
-                    val bar = size.width * 0.3f
-                    val radius = CornerRadius(bar / 3f)
-                    drawRoundRect(color, topLeft = Offset(size.width * 0.12f, 0f), size = Size(bar, size.height), cornerRadius = radius)
-                    drawRoundRect(color, topLeft = Offset(size.width * 0.58f, 0f), size = Size(bar, size.height), cornerRadius = radius)
-                }
-            }
+            Icon(if (session.paused) KinIcons.Play else KinIcons.Pause, contentDescription = null, modifier = Modifier.size(30.dp))
         }
     }
 }
 
-/** The live shoulder angle on a goniometer dial with the round's best: shown only while tracked. */
+/** The live shoulder angle in teal with the round's best: shown only while the arm is tracked. */
 @Composable
-private fun AngleDial(hud: HudState) {
+private fun ShoulderField(hud: HudState) {
     val live = hud.shoulderDeg ?: return
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AngleFan("Shoulder $live degrees, best ${hud.bestDeg ?: live} degrees", radius = 44.dp, live = live.toDouble(), best = hud.bestDeg?.toDouble())
-        Column {
-            Text("SHOULDER", style = KinType.label.merge(hudText), color = Kin.Muted)
-            Text("$live°", style = KinType.angleLive.merge(hudText), color = Kin.Text)
-            hud.bestDeg?.let { Text("best $it°", style = MaterialTheme.typography.bodyMedium.merge(hudText), color = Kin.Muted) }
-        }
+    val best = hud.bestDeg
+    HudField("Shoulder", "Shoulder $live degrees" + (best?.let { ", best $it degrees" } ?: "")) {
+        Reading("$live", "°", KinType.metric.merge(hudText), Kin.Accent, unitStyle = KinType.unit.merge(hudText))
+        best?.let { Text("best $it°", style = hudBest.merge(hudText), color = Kin.Muted) }
     }
 }
 
@@ -501,14 +542,22 @@ private fun HudButton(
     }
 }
 
+/** Three stars, the earned ones gold, the rest on the track. Decorative when [described] is false. */
 @Composable
 private fun Stars(
     stars: Int,
     size: Int,
+    described: Boolean = false,
 ) {
-    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "$stars of 3 stars" }) {
+    val semantics =
+        if (described) {
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "$stars of 3 stars" }
+        } else {
+            Modifier.clearAndSetSemantics {}
+        }
+    Row(semantics, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         repeat(3) { i ->
-            Icon(Icons.Filled.Star, contentDescription = null, tint = if (i < stars) GOLD else Kin.Faint.copy(alpha = 0.6f), modifier = Modifier.size(size.dp))
+            Icon(Icons.Filled.Star, contentDescription = null, tint = if (i < stars) Kin.Star else Kin.Track, modifier = Modifier.size(size.dp))
         }
     }
 }
@@ -572,52 +621,69 @@ private fun PauseSheet(
     }
 }
 
+private val resultScore = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 84.sp, lineHeight = 80.sp, fontFeatureSettings = "tnum")
+private val resultScoreUnit = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 42.sp, lineHeight = 44.sp)
+private val resultFacts = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 22.sp)
+private val arcCount = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 46.sp, lineHeight = 44.sp, fontFeatureSettings = "tnum")
+private val arcCountUnit = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 23.sp, lineHeight = 26.sp)
+
+/**
+ * The result card (DESIGN.md): the score with its stars, the round's facts, whether it was kept
+ * for the physiotherapist, then today's plan arc with this exercise's segment filling in. Done is
+ * the one teal action.
+ */
 @Composable
 private fun ResultOverlay(
     result: RoundResult,
-    isDemo: Boolean,
+    planToday: PlanToday?,
     onPlayAgain: () -> Unit,
     onDone: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).safeDrawingPadding(), contentAlignment = Alignment.Center) {
-        KCard(Modifier.widthIn(max = 560.dp).padding(12.dp)) {
+        Surface(Modifier.widthIn(max = 560.dp).padding(12.dp), shape = RoundedCornerShape(28.dp), color = Kin.Surface, contentColor = Kin.Text) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(result.title, style = MaterialTheme.typography.titleMedium, color = Kin.Muted, textAlign = TextAlign.Center)
-                Text(percentText(result.scorePercent), style = MaterialTheme.typography.displaySmall, color = Kin.Accent, fontWeight = FontWeight.Bold)
-                Stars(result.stars, 34)
+                Text(result.title, style = MaterialTheme.typography.titleSmall, color = Kin.Muted, textAlign = TextAlign.Center)
+                Reading(percentText(result.scorePercent).removeSuffix("%"), "%", resultScore, Kin.Text, unitStyle = resultScoreUnit, unitColor = Kin.Muted)
+                Stars(result.stars, 30, described = true)
                 Text(
-                    resultSummary(result.level, result.reps, result.cleanReps, result.accuracyPercent, result.maxElevationDeg, result.points),
-                    style = MaterialTheme.typography.bodyMedium,
+                    resultSummary(result.level, result.reps, result.cleanReps, result.maxElevationDeg),
+                    style = resultFacts,
                     color = Kin.Muted,
                     textAlign = TextAlign.Center,
                 )
-                Text(
-                    result.bestBefore?.let { "Best before: ${percentText(it)}" } ?: "First round of this exercise",
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                )
-                result.unlockLine?.let {
-                    Text(it, style = MaterialTheme.typography.titleSmall, color = if (result.unlocked) Kin.Good else Kin.Warn, textAlign = TextAlign.Center)
-                }
-                if (result.streakDays > 0) {
-                    Text("🔥 ${result.streakDays}-day streak", style = MaterialTheme.typography.titleSmall, color = Kin.Warn)
-                }
-                val (saveText, saveColor) =
+                val (saveText, saveTone) =
                     when (val save = result.save) {
-                        is SaveState.NotSaved -> save.reason to Kin.Warn
-                        SaveState.Saving -> "Saving…" to Kin.Muted
-                        SaveState.Saved -> (if (isDemo) "Saved to the demo only." else "Saved. It uploads for your physiotherapist when you are online.") to Kin.Good
-                        is SaveState.Failed -> "Not saved: ${save.message}" to Kin.Error
+                        is SaveState.NotSaved -> save.reason to Tone.PENCIL
+                        SaveState.Saving -> "Saving…" to Tone.NEUTRAL
+                        SaveState.Saved -> "Saved for your physio" to Tone.GOOD
+                        is SaveState.Failed -> "Not saved: ${save.message}" to Tone.ERROR
                     }
-                Text(saveText, style = MaterialTheme.typography.bodyMedium, color = saveColor, textAlign = TextAlign.Center)
+                Pill(saveText, tone = saveTone)
+                result.unlockLine?.let {
+                    Text(it, style = MaterialTheme.typography.titleSmall, color = if (result.unlocked) Kin.Good else Kin.Muted, textAlign = TextAlign.Center)
+                }
+                if (planToday != null) {
+                    Spacer(Modifier.height(4.dp))
+                    PlanArc(
+                        planToday.total,
+                        planToday.done,
+                        diameter = 132.dp,
+                        stroke = 13.dp,
+                        gapDegrees = 10f,
+                        fresh = planToday.fresh,
+                    ) {
+                        Reading("${planToday.done}", "/${planToday.total}", arcCount, Kin.Good, unitStyle = arcCountUnit, unitColor = Kin.Muted)
+                    }
+                    Text(leftTodayText(planToday.left), style = MaterialTheme.typography.labelSmall.copy(fontSize = 15.sp), color = Kin.Muted)
+                }
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PrimaryButton("Play again", onPlayAgain, Modifier.weight(1f))
-                    SecondaryButton("Done", onDone, Modifier.weight(1f))
+                    SecondaryButton("Play again", onPlayAgain, Modifier.weight(1f))
+                    PrimaryButton("Done", onDone, Modifier.weight(1f))
                 }
             }
         }
