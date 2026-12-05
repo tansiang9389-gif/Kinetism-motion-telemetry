@@ -87,14 +87,17 @@ class PatientLogicTest {
     )
 
     @Test
-    fun streakCountsConsecutiveLocalDaysEndingTodayOrYesterday() {
-        fun at(day: Int) = Instant.parse("2026-12-%02dT09:00:00Z".format(day))
-        assertEquals(3, streakDays(listOf(at(5), at(4), at(4), at(3), at(1)), today, utc), "today, yesterday and the day before")
-        assertEquals(2, streakDays(listOf(at(4), at(3), at(1)), today, utc), "a streak ending yesterday still counts")
-        assertEquals(0, streakDays(listOf(at(3), at(2)), today, utc), "two days without a game end the streak")
-        assertEquals(0, streakDays(emptyList(), today, utc))
-        val lateEvening = Instant.parse("2026-12-04T23:30:00Z")
-        assertEquals(1, streakDays(listOf(lateEvening), today, ZoneId.of("Asia/Kuala_Lumpur")), "the patient's local day counts")
+    fun theNextExerciseIsTheFirstPlayableOneNotDoneToday() {
+        val approved =
+            assertNotNull(
+                plan("a", 1, "approved", 3, items = listOf(item("i1", "pnf_d1"), item("i2", "not_a_game"), item("i3", "pnf_d2"), item("i4", "supine_lift"))).toPlan(),
+            )
+        val lines = exerciseLines(approved, listOf(game("pnf_d1", 70.0, now)), today, utc)
+        assertEquals("i3", nextExercise(lines)?.item?.id, "PNF D1 is done today, and the second has no game")
+        val gameDone = exerciseLines(approved, listOf("pnf_d1", "pnf_d2", "supine_lift").map { game(it, 80.0, now) }, today, utc)
+        assertEquals("i2", nextExercise(gameDone)?.item?.id, "then one without a game")
+        val allDone = exerciseLines(approved, listOf("pnf_d1", "not_a_game", "pnf_d2", "supine_lift").map { game(it, 80.0, now) }, today, utc)
+        assertNull(nextExercise(allDone))
     }
 
     @Test
@@ -271,7 +274,7 @@ class PatientLogicTest {
     }
 
     @Test
-    fun theAngleFanHasOneBestLinePerMeasuringDayOnTheArm() {
+    fun todaysShoulderTileHasTheBestLiftOfEachOfTheLastSevenDaysOnTheArm() {
         val zone = ZoneId.of("Asia/Kuala_Lumpur")
 
         fun row(
@@ -282,6 +285,7 @@ class PatientLogicTest {
         ) = MeasurementRow(clientId = at, patientId = "p", movement = movement, side = side, peakAngleDeg = degrees, recordedAt = at)
         val rows =
             listOf(
+                row("2026-11-28T01:00:00Z", 50.0),
                 row("2026-12-01T01:00:00Z", 60.0),
                 row("2026-12-01T05:00:00Z", 72.0),
                 row("2026-12-03T02:00:00Z", 80.0),
@@ -292,9 +296,16 @@ class PatientLogicTest {
                 row("not a time", 99.0),
                 row("2026-12-05T02:00:00Z", 200.0),
             )
-        assertEquals(listOf(72.0, 80.0, 180.0), shoulderFan(rows, Side.RIGHT, zone), "best per local day, oldest first, clamped to 180")
-        assertEquals(listOf(80.0, 180.0), shoulderFan(rows, Side.RIGHT, zone, limit = 2), "only the latest days")
-        assertEquals(listOf(75.0), shoulderFan(rows, Side.LEFT, zone))
-        assertTrue(shoulderFan(emptyList(), Side.RIGHT, zone).isEmpty())
+        // 29 Nov to 5 Dec in Kuala Lumpur: 28 Nov is outside the week.
+        assertEquals(listOf(null, null, 72.0, null, 80.0, null, 180.0), weekBest(rows, Side.RIGHT, today, zone), "best per local day, clamped to 180")
+        assertEquals(listOf(null, null, null, 75.0, null, null, null), weekBest(rows, Side.LEFT, today, zone))
+        assertEquals(List(7) { null }, weekBest(emptyList(), Side.RIGHT, today, zone))
+    }
+
+    @Test
+    fun everyGradeHasPlainWords() {
+        assertEquals("Against gravity", gradeMeaning(3))
+        assertEquals("No movement yet", gradeMeaning(-1), "out of range grades are clamped")
+        assertEquals("Against full resistance", gradeMeaning(7))
     }
 }

@@ -9,6 +9,7 @@ import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.game.Mode
 import com.kinetism.domain.game.Stage
 import com.kinetism.domain.game.pnf3d.ZONE_ENTER
+import com.kinetism.domain.game.starsFor
 import com.kinetism.domain.math.Quat
 import com.kinetism.domain.model.GameLevel
 import com.kinetism.domain.plans.PlanItem
@@ -216,6 +217,24 @@ class PlaySessionTest {
         play(arm, session, 3.5)
         assertEquals(1, round.rep)
         assertEquals(0 to 2, session.hud.repDone to session.hud.repTotal, "the tally: none of the two reps done yet")
+    }
+
+    @Test
+    fun theHudScoreIsTheMeanOfTheRepsDoneSoFar() {
+        val arm = calibratedArm(Side.RIGHT)
+        val session = session(arm, isDemo = true)
+        session.start(RoundSpec(GameLevel.PNF_D1, Side.RIGHT, null, 2, item("pnf_d1", 2), warmup = false))
+        session.autoPlay = true
+        play(arm, session, 0.1)
+        assertNull(session.hud.scorePercent, "a dash until the first rep")
+        var steps = 0
+        while (session.hud.repDone < 1 && session.result == null && steps++ < 3_000) play(arm, session, 0.02)
+        assertEquals(1 to 2, session.hud.repDone to session.hud.repTotal)
+        val rep = assertIs<Mode.Pnf3d>(assertNotNull(session.game).mode).round.results.single()
+        val mean = rep.spatialScore * 100.0
+        assertTrue(mean > 0.0, "the first rep scored: $mean")
+        assertEquals(mean.roundToInt(), session.hud.scorePercent, "one rep of two: its own quality, not half of it")
+        assertEquals(starsFor(mean), session.hud.stars)
     }
 
     @Test

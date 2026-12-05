@@ -2,7 +2,11 @@ package com.kinetism.app
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -14,6 +18,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import com.kinetism.app.ui.patient.exerciseLines
+import com.kinetism.app.ui.patient.patientPlans
+import com.kinetism.app.ui.physio.PatientFlags
+import com.kinetism.data.demo.DemoSeed
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +31,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Walks the demo as a patient and as a physiotherapist through the real activity,
@@ -69,33 +83,52 @@ open class DemoWalkthroughTest {
         compose.waitForIdle()
     }
 
+    /** A tab of the bottom bar, not the screen title of the same name. Tabs have no Back button. */
+    private fun tab(label: String) {
+        // The click action itself, not a touch: a touch leaves a pressed or focused state layer
+        // on the tab under Robolectric, which would show in the screenshots.
+        compose
+            .onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    // The demo once all of it has synced, built from the same seed: what the screenshots show.
+    private val world = DemoSeed.build(Instant.now())
+    private val zone = ZoneId.systemDefault()
+    private val siti = world.patients.first { it.patientCode == "SYN-001" }
+
+    /** The demo's screens fill in as it syncs: wait until it is done, so both modes show the same. */
+    private fun waitForSync() = compose.waitUntil(15_000) { compose.onAllNodesWithText("Syncing", substring = true).fetchSemanticsNodes().isEmpty() }
+
     @Test
-    fun patientDemoWalksThroughHomePlanProgressAndMeasurement() {
+    fun patientDemoWalksThroughTodayExercisesProgressAndMe() {
         waitForText("Try the demo")
         shot("01-welcome")
         tap("As a patient and caregiver")
-        waitForText("Hello, Siti", substring = true)
-        // The demo plan arrives after the first frame: wait for it, so both modes show the same home.
-        waitForText("Today's exercises")
-        compose.onNodeWithText("DEMO", substring = true).assertExists()
+        // Wait for the plan and today's rounds, which arrive after the first frame.
+        val plan = assertNotNull(patientPlans(world.plans.filter { it.patientId == siti.id }, Instant.now()).current)
+        val done = exerciseLines(plan, world.games.filter { it.patientId == siti.id }, LocalDate.now(zone), zone).count { it.doneToday }
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("$done of ${plan.items.size} exercises done today").fetchSemanticsNodes().isNotEmpty() }
+        waitForSync()
+        // No demo banner: the demo looks like the real app; Me says it is the demo and leaves it.
+        compose.onNodeWithText("DEMO", substring = true).assertDoesNotExist()
         shot("02-patient-home")
 
-        tap("My exercise plan")
-        waitForScreen("My exercise plan")
+        tab("Exercises")
+        waitForText("My exercise plan")
         shot("03-patient-plan")
-        back()
 
-        tap("My progress")
-        waitForScreen("Progress")
+        tab("Progress")
+        waitForText("Shoulder lift")
         shot("04-patient-progress")
-        back()
 
-        compose.onNodeWithContentDescription("Settings").performClick()
-        waitForScreen("Settings")
+        tab("Me")
+        waitForText("Sync now")
         shot("05-patient-settings")
-        back()
 
-        // Sensor and measurement screens run a per-frame loop: drive the clock by hand.
+        // The arm checks are on the Exercises tab. Measurement screens run a per-frame loop: drive the clock by hand.
+        tab("Exercises")
         compose
             .onAllNodesWithText("Shoulder: lift to the side")
             .onFirst()
@@ -111,8 +144,13 @@ open class DemoWalkthroughTest {
     fun physioDemoReviewsPatientsPlansAndGrades() {
         waitForText("Try the demo")
         tap("As a physiotherapist")
-        waitForText("Patients")
-        waitForText("Lim Wei Jie", substring = true)
+        // The list fills in as the demo syncs: wait for the plan to review and for the days the
+        // patient on track was active, which need the plans and the game rounds.
+        val overview = PatientFlags.compute(siti, world.assessments, world.measurements, world.plans, world.games, Instant.now(), zone)
+        assertTrue(overview.onTrack, "The demo's first patient is on track: her row shows her active days")
+        waitForText("Plan to review")
+        waitForText("${overview.activeDays7} of 7 days")
+        waitForSync()
         shot("10-physio-patients")
 
         tap("Lim Wei Jie (demo)")
@@ -138,8 +176,14 @@ open class DemoWalkthroughTest {
         back()
         back()
 
-        tap("Add patient")
-        waitForText("New patient")
+        compose.onNodeWithContentDescription("Add patient").performClick()
+        waitForScreen("New patient")
         shot("14-physio-new-patient")
+        back()
+
+        tab("Inbox")
+        // The tab's own label says "Inbox" too: wait for the screen's title as a second one.
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Inbox").fetchSemanticsNodes().size >= 2 }
+        shot("15-physio-inbox")
     }
 }

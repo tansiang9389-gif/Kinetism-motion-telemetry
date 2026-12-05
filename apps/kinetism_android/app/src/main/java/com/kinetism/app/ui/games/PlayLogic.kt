@@ -1,5 +1,6 @@
 package com.kinetism.app.ui.games
 
+import com.kinetism.app.ui.patient.exerciseLines
 import com.kinetism.app.ui.patient.exerciseTitle
 import com.kinetism.app.ui.patient.visiblePlans
 import com.kinetism.app.ui.session.LiveArmState
@@ -25,6 +26,8 @@ import com.kinetism.domain.plans.PlanStatus
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.abs
 
@@ -373,18 +376,70 @@ fun repNoun(level: GameLevel): String = when {
     else -> "reps"
 }
 
-/** The result card's facts line (desktop `result_overlay`). */
+/** The result card's facts line: "8 reps · 7 clean · shoulder up to 96°". */
 fun resultSummary(
     level: GameLevel,
     reps: Int,
     cleanReps: Int,
-    accuracyPercent: Double,
     maxElevationDeg: Double,
-    points: Long,
 ): String {
     val clean = if (level == GameLevel.APPLE_TRACE) "perfect" else "clean"
     val shoulder = String.format(Locale.ROOT, "%.0f°", if (maxElevationDeg.isFinite()) maxElevationDeg else 0.0)
-    return "$points points  ·  $reps ${repNoun(level)} ($cleanReps $clean)  ·  accuracy ${percentText(accuracyPercent)}  ·  shoulder up to $shoulder"
+    return "$reps ${repNoun(level)} · $cleanReps $clean · shoulder up to $shoulder"
+}
+
+/**
+ * The HUD's running score: the mean quality of what was tried so far (reps, apples, or a reach
+ * game's targets, hit or missed). The saved score counts what was not done as zero, so this reads
+ * like the result card from the first try and meets it at the end. Null before the first try.
+ */
+fun runningScore(game: Game): Double? {
+    val fraction =
+        when (val mode = game.mode) {
+            is Mode.Pnf3d -> mode.round.results.map { it.spatialScore }.meanOrNull()
+            is Mode.Apple3d -> mode.round.scores.meanOrNull()
+            is Mode.Reach -> mode.round.let { r -> (r.hits + r.misses).takeIf { it > 0 }?.let { r.hits.toDouble() / it } }
+            is Mode.Apple, is Mode.Pnf -> return game.scorePercent()
+        }
+    return fraction?.let { (it * 100.0).coerceIn(0.0, 100.0) }
+}
+
+private fun List<Double>.meanOrNull(): Double? = if (isEmpty()) null else sum() / size
+
+/** Today's plan on the result card's arc. */
+data class PlanToday(
+    val total: Int,
+    val done: Int,
+    /** The segment this round just completed (it fills in), when it is its exercise's first today. */
+    val fresh: Int?,
+) {
+    val left: Int get() = (total - done).coerceAtLeast(0)
+}
+
+/**
+ * [plan]'s exercises done today for the result card, counting this round ([roundClientId], set only
+ * when the round is kept for the physiotherapist) before it reaches [history].
+ */
+fun planToday(
+    plan: Plan?,
+    history: List<GameSessionRow>,
+    itemId: String?,
+    roundClientId: String?,
+    today: LocalDate,
+    zone: ZoneId,
+): PlanToday? {
+    if (plan == null || plan.items.isEmpty()) return null
+    val before = exerciseLines(plan, history.filter { roundClientId == null || it.clientId != roundClientId }, today, zone)
+    val newlyDone = roundClientId != null && before.any { it.item.id == itemId && !it.doneToday }
+    val done = before.count { it.doneToday } + if (newlyDone) 1 else 0
+    return PlanToday(plan.items.size, done, if (newlyDone) done - 1 else null)
+}
+
+/** The line under the result card's arc. */
+fun leftTodayText(left: Int): String = when (left) {
+    0 -> "All exercises done today"
+    1 -> "One exercise left today"
+    else -> "$left exercises left today"
 }
 
 /** Reps done and prescribed (reach rounds, traced apples) for the HUD's tally. */

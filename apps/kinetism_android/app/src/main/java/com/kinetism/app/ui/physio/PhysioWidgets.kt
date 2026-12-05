@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +57,7 @@ import com.kinetism.ui.components.KCard
 import com.kinetism.ui.components.KeyValue
 import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.Tone
+import com.kinetism.ui.icons.KinIcons
 import com.kinetism.ui.theme.Kin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -373,12 +375,20 @@ internal fun SwitchRow(
     }
 }
 
+/** Orange means the physiotherapist acts; grades to confirm are ink, like grades; never red (DESIGN.md). */
 internal fun flagTone(flag: PatientFlag): Tone = when (flag) {
-    PatientFlag.GRADE_DROPPED -> Tone.ERROR
-    PatientFlag.PLAN_TO_REVIEW, PatientFlag.GRADES_TO_CONFIRM, PatientFlag.INACTIVE -> Tone.WARN
+    PatientFlag.PLAN_TO_REVIEW, PatientFlag.GRADE_DROPPED, PatientFlag.INACTIVE -> Tone.WARN
+    PatientFlag.GRADES_TO_CONFIRM -> Tone.INK
     PatientFlag.NOT_LINKED -> Tone.NEUTRAL
 }
 
+private fun flagIcon(flag: PatientFlag): ImageVector? = when (flag) {
+    PatientFlag.GRADES_TO_CONFIRM -> KinIcons.Strength
+    PatientFlag.NOT_LINKED -> KinIcons.Me
+    else -> null
+}
+
+/** A patient's chips: why they need attention, or, when on track, on how many of the last 7 days they were active. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FlagPills(
@@ -387,7 +397,13 @@ internal fun FlagPills(
 ) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (flag in PatientFlag.entries) {
-            if (flag in overview.flags) Pill(flagLabel(flag, overview), tone = flagTone(flag))
+            if (flag in overview.flags) {
+                val tone = flagTone(flag)
+                Pill(flagLabel(flag, overview), tone = tone, icon = flagIcon(flag) ?: tone.icon)
+            }
+        }
+        if (overview.onTrack) {
+            Pill("${overview.activeDays7} of 7 days", tone = if (overview.activeDays7 > 0) Tone.GOOD else Tone.NEUTRAL)
         }
     }
 }

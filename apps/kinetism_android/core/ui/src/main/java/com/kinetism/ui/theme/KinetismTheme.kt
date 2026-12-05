@@ -314,17 +314,25 @@ val AtkinsonMono =
 
 /** Number and code styles outside the Material type scale. Live numbers use tabular digits. */
 object KinType {
+    /** The count in the middle of the plan arc (Today). */
+    val hero = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 62.sp, lineHeight = 58.sp, fontFeatureSettings = "tnum")
     val metricHero = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 64.sp, lineHeight = 64.sp, fontFeatureSettings = "tnum")
+
+    /** A tile's value (Shoulder 96°, Strength 3−). */
+    val tile = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 52.sp, lineHeight = 52.sp, fontFeatureSettings = "tnum")
     val metric = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 48.sp, fontFeatureSettings = "tnum")
+
+    /** The unit beside a tile value (°) and the "/4" of a count. */
+    val unit = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
     val metricSmall = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
     val label = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.06.em)
     val mono = TextStyle(fontFamily = AtkinsonMono, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "zero")
-    val angleLive = TextStyle(fontFamily = AtkinsonMono, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 44.sp, fontFeatureSettings = "zero")
 }
 
 private val typography =
     Typography(
         displaySmall = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp, fontFeatureSettings = "tnum"),
+        headlineLarge = TextStyle(fontFamily = AtkinsonNext, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp),
         headlineMedium = TextStyle(fontFamily = AtkinsonNext, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp),
         headlineSmall = TextStyle(fontFamily = AtkinsonNext, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp),
         titleLarge = TextStyle(fontFamily = AtkinsonNext, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp),

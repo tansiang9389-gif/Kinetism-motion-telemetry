@@ -7,8 +7,12 @@ import com.kinetism.data.model.PlanItemRow
 import com.kinetism.data.model.PlanRow
 import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.game.FruitKind
+import com.kinetism.domain.game.Game
 import com.kinetism.domain.game.GameEvent
+import com.kinetism.domain.game.HOLD_SECONDS
+import com.kinetism.domain.game.Hand
 import com.kinetism.domain.game.Mode
+import com.kinetism.domain.game.TARGET_SECONDS
 import com.kinetism.domain.game.pnf3d.PnfEvent
 import com.kinetism.domain.math.Pt
 import com.kinetism.domain.model.GameLevel
@@ -20,6 +24,8 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -275,6 +281,63 @@ class PlayLogicTest {
         assertNull(unlockLine(GameLevel.PNF_D2, 85.0, null, saved = true), "no level after D2")
         assertNull(unlockLine(GameLevel.TABLETOP, 50.0, null, saved = true), "reach games are not in the chain")
         assertNull(unlockLine(GameLevel.PNF_D1, 85.0, 70.0, saved = false), "practice never unlocks")
+    }
+
+    // ---- The result card
+
+    @Test
+    fun theHudScoreOfAReachGameIsTheShareOfTargetsReachedSoFar() {
+        val game = Game.newReach(GameLevel.TABLETOP, Side.RIGHT, null, 2)
+        val round = assertIs<Mode.Reach>(game.mode).round
+        val perRound = round.targets.size
+
+        fun hit() {
+            val t = assertNotNull(round.current())
+            round.update(Hand(t.dir, t.anchor(round.reach)), HOLD_SECONDS + 0.01)
+        }
+
+        fun miss() {
+            val t = assertNotNull(round.current())
+            round.update(Hand(t.dir.scale(-1.0), t.anchor(round.reach).scale(-1.0)), TARGET_SECONDS)
+        }
+        assertNull(runningScore(game), "a dash before the first target")
+        miss()
+        repeat(perRound - 1) { hit() }
+        assertEquals(1, round.rep, "the first round is over")
+        hit()
+        hit()
+        // The round in progress counts too: all but one of the targets tried were reached.
+        assertEquals(100.0 * (perRound + 1) / (perRound + 2), assertNotNull(runningScore(game)), 1e-9)
+        while (!round.finished()) hit()
+        assertEquals(game.scorePercent(), assertNotNull(runningScore(game)), 1e-9, "it meets the result at the end")
+    }
+
+    @Test
+    fun theResultSummaryNamesRepsCleanRepsAndTheShoulder() {
+        assertEquals("8 reps · 7 clean · shoulder up to 96°", resultSummary(GameLevel.PNF_D2, 8, 7, 95.6))
+        assertEquals("3 apples · 2 perfect · shoulder up to 0°", resultSummary(GameLevel.APPLE_TRACE, 3, 2, Double.NaN))
+    }
+
+    @Test
+    fun theResultArcCountsTodaysExercisesAndFillsTheOneThisRoundCompleted() {
+        val zone = ZoneOffset.UTC
+        val today = LocalDate.of(2026, 12, 5)
+        val p = assertNotNull(visiblePlans(listOf(planRow("p", "approved", listOf(itemRow("a1"), itemRow("a2", "pnf_d2"), itemRow("a3", "tabletop_slide"))))).firstOrNull())
+
+        fun round(
+            key: String,
+            id: String,
+            at: String = "2026-12-05T09:00:00Z",
+        ) = played(key, 80.0).copy(clientId = id, recordedAt = at)
+        val yesterday = round("pnf_d1", "old", "2026-12-04T09:00:00Z")
+        assertEquals(PlanToday(3, 1, 0), planToday(p, listOf(yesterday), "a2", "new", today, zone), "this round counts before it reaches the history, and fills in")
+        assertEquals(PlanToday(3, 1, 0), planToday(p, listOf(yesterday, round("pnf_d2", "new")), "a2", "new", today, zone), "and once it has")
+        assertEquals(PlanToday(3, 1, null), planToday(p, listOf(round("pnf_d2", "first"), round("pnf_d2", "new")), "a2", "new", today, zone), "a second round of the day fills nothing new")
+        assertEquals(PlanToday(3, 0, null), planToday(p, emptyList(), "a2", null, today, zone), "a round not kept counts for nothing")
+        assertNull(planToday(null, emptyList(), "a2", "new", today, zone))
+        assertEquals("One exercise left today", leftTodayText(PlanToday(3, 2, 1).left))
+        assertEquals("2 exercises left today", leftTodayText(2))
+        assertEquals("All exercises done today", leftTodayText(0))
     }
 
     // ---- Voice

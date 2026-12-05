@@ -24,7 +24,7 @@ fun ProgressScreen(
     repository: KinetismRepository,
     patient: PatientRow,
     physioView: Boolean,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onReport: () -> Unit,
 ) {
     val assessments by remember(repository, patient.id) { repository.assessments(patient.id) }.collectAsStateWithLifecycle(initialValue = null)
@@ -40,8 +40,9 @@ fun ProgressScreen(
         }
     KScaffold(
         title = "Progress",
-        subtitle = if (physioView) "${patient.fullName} · ${patient.patientCode}" else null,
+        subtitle = if (physioView) "${patient.fullName} · ${patient.patientCode}" else "${affectedSide(patient).label} arm",
         onBack = onBack,
+        largeTitle = onBack == null,
     ) {
         when {
             model == null -> LoadingBox(Modifier.height(240.dp), text = "Loading progress…")

@@ -452,3 +452,54 @@ internal fun muscleProgress(
         gameSessionsByDay = gameDays(games, muscle),
     )
 }
+
+/** How far back the patient's range tiles look (Week · Month · All). */
+enum class RangePeriod(
+    val label: String,
+    /** Days back, today included; null for everything. */
+    val days: Long?,
+    /** Completes "No measurement …" and the chart's description. */
+    val phrase: String,
+) {
+    WEEK("Week", 7, "this week"),
+    MONTH("Month", 30, "this month"),
+    ALL("All", null, "so far"),
+}
+
+/** One movement's range for the patient: each day's best in a period, against the first day ever. */
+data class RangeSummary(
+    val movement: Movement,
+    /** The best angle of each day with a measurement in the period, oldest first, 0–180°. */
+    val daily: List<Double>,
+    /** The best angle of the first day ever measured: where the patient started. */
+    val start: Double,
+    /** Days with a measurement of the movement, ever. */
+    val measuredDays: Int,
+    /** Simulator recordings among the period's measurements. */
+    val simulated: Int,
+) {
+    val best: Double? get() = daily.maxOrNull()
+
+    /** The period's best against where the patient started; null without a measurement in the period. */
+    val sinceStart: Double? get() = best?.let { it - start }
+}
+
+/** The range tile of [movement] over [period]; null when the movement was never measured. */
+fun rangeSummary(
+    model: ProgressModel,
+    movement: Movement,
+    period: RangePeriod,
+): RangeSummary? {
+    val byDay = model.rom.filter { it.movement == movement }.groupBy { it.day }.toSortedMap()
+    if (byDay.isEmpty()) return null
+    val inPeriod = period.days?.let { byDay.tailMap(model.today.minusDays(it - 1)) } ?: byDay
+    return RangeSummary(
+        movement = movement,
+        daily = inPeriod.values.map(::dayBest),
+        start = dayBest(byDay.getValue(byDay.firstKey())),
+        measuredDays = byDay.size,
+        simulated = inPeriod.values.sumOf { day -> day.count { it.simulator } },
+    )
+}
+
+private fun dayBest(points: List<RomPoint>): Double = points.maxOf { it.degrees }.coerceIn(0.0, 180.0)

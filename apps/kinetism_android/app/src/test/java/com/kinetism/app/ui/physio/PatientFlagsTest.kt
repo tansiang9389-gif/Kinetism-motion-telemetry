@@ -108,13 +108,14 @@ class PatientFlagsTest {
 
         val improving = byCode.getValue("SYN-001")
         assertEquals(setOf(PatientFlag.GRADES_TO_CONFIRM), improving.flags, "one new estimate, played today")
+        assertTrue(improving.onTrack, "grades to confirm have their own count; the patient stays on track")
         assertEquals("3-", improving.shoulder.latestConfirmed?.let(::confirmedGradeText))
         assertEquals("2+", improving.shoulder.previousConfirmed?.let(::confirmedGradeText))
         assertFalse(improving.shoulder.dropped)
         assertEquals(3, improving.elbow.latestConfirmed?.clinicalGrade)
 
         assertEquals(listOf("SYN-002", "SYN-003", "SYN-001"), overviews.map { it.patient.patientCode })
-        assertEquals(PhysioSummary(patients = 3, needAttention = 3, pendingPlans = 1, unconfirmedGrades = 3), PatientFlags.summary(overviews))
+        assertEquals(PhysioSummary(patients = 3, needAttention = 2, pendingPlans = 1, unconfirmedGrades = 3), PatientFlags.summary(overviews))
     }
 
     @Test
@@ -140,10 +141,31 @@ class PatientFlagsTest {
         assertFalse(PatientFlag.INACTIVE in compute(games = listOf(game(2))).flags)
         val idle = compute(games = listOf(game(3)))
         assertTrue(PatientFlag.INACTIVE in idle.flags)
-        assertEquals("Inactive 3 d", flagLabel(PatientFlag.INACTIVE, idle))
+        assertEquals("Inactive 3 days", flagLabel(PatientFlag.INACTIVE, idle))
 
         val unlinked = compute(patient = patient(linked = false), games = listOf(game(10)))
         assertEquals(setOf(PatientFlag.NOT_LINKED), unlinked.flags, "an unlinked patient cannot record anything yet")
+    }
+
+    @Test
+    fun activeDaysCountTheDaysOfTheLastSevenWithLiveActivity() {
+        val o =
+            compute(
+                assessments = listOf(assessment(1, confirmed = 3)),
+                games = listOf(game(0), game(0, score = 60.0), game(2), game(6), game(7), game(3, source = MeasurementRow.DATA_SOURCE_SIMULATOR)),
+            )
+        // Today (two rounds count once), the assessment yesterday, 2 and 6 days ago. Seven days ago is
+        // outside the week; simulator practice is not activity.
+        assertEquals(4, o.activeDays7)
+    }
+
+    @Test
+    fun gradesToConfirmAloneKeepAPatientOnTrack() {
+        val waiting = compute(assessments = listOf(assessment(1)), games = listOf(game(0)))
+        assertEquals(setOf(PatientFlag.GRADES_TO_CONFIRM), waiting.flags)
+        assertTrue(waiting.onTrack)
+        assertTrue(waiting.needsAttention, "the patient's page still lists the grade to confirm")
+        assertFalse(compute(assessments = listOf(assessment(5))).onTrack, "inactive as well: needs attention")
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,22 +35,20 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kinetism.app.settings.EdgeLine
 import com.kinetism.data.repo.SyncState
-import com.kinetism.ui.components.Banner
 import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.Tone
 import com.kinetism.ui.theme.Kin
 import java.time.Duration
 import java.time.Instant
 
-/** Whether the demo is running; every screen shows a banner so it is never mistaken for real data. */
+/** Whether the demo is running. Demo reports say so on every PDF page; the screens look like the real app. */
 val LocalDemo = compositionLocalOf { false }
-
-/** Exit the demo from anywhere (shown on the demo banner). */
-val LocalExitDemo = compositionLocalOf<(() -> Unit)?> { null }
 
 const val EDGE_LINE_TAG = "edge-line"
 
@@ -69,6 +68,8 @@ fun KScaffold(
     scrollable: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     bottomBar: @Composable () -> Unit = {},
+    /** A tab's own page: the big title (and its actions) heads the content instead of a top bar. */
+    largeTitle: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val snackbar = LocalSnackbar.current
@@ -77,21 +78,23 @@ fun KScaffold(
         containerColor = Kin.Bg,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Kin.Bg, titleContentColor = Kin.Text),
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                    }
-                },
-                title = {
-                    Column {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
-                        if (subtitle != null) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
-                    }
-                },
-                actions = actions,
-            )
+            if (!largeTitle) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Kin.Bg, titleContentColor = Kin.Text),
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                        }
+                    },
+                    title = {
+                        Column {
+                            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
+                            if (subtitle != null) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
+                        }
+                    },
+                    actions = actions,
+                )
+            }
         },
         bottomBar = bottomBar,
     ) { inner ->
@@ -104,7 +107,7 @@ fun KScaffold(
                     .padding(contentPadding),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                DemoBanner()
+                if (largeTitle) LargeHeader(title, subtitle, actions)
                 content()
             }
             val edge = LocalEdgeLine.current
@@ -124,17 +127,27 @@ fun KScaffold(
     }
 }
 
+/** A tab's page title (DESIGN.md): 32 sp, a context line under it, round actions on the right. */
 @Composable
-fun DemoBanner() {
-    if (!LocalDemo.current) return
-    val exit = LocalExitDemo.current
-    Banner(
-        "DEMO · synthetic patients and simulated sensors. Nothing is sent anywhere, and it is all cleared when you exit.",
-        tone = Tone.WARN,
-        actionLabel = if (exit != null) "Exit" else null,
-        onAction = exit,
-    )
+private fun LargeHeader(
+    title: String,
+    subtitle: String?,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.headlineLarge, color = Kin.Text, modifier = Modifier.semantics { heading() })
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
+        }
+        Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+    }
 }
+
+/** Sync needs a look: it is running, failed or has uploads waiting. When all is well it stays quiet. */
+fun syncNeedsAttention(
+    state: SyncState,
+    pending: Int,
+): Boolean = state is SyncState.Syncing || state is SyncState.Failed || pending > 0
 
 /** Compact sync status for top bars. */
 @Composable

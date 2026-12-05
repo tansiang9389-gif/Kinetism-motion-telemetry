@@ -39,6 +39,7 @@ import com.kinetism.app.ui.common.KScaffold
 import com.kinetism.app.ui.patient.CaregiverInstructions
 import com.kinetism.app.ui.patient.formatDate
 import com.kinetism.app.ui.patient.modeLabel
+import com.kinetism.app.ui.patient.patientPlans
 import com.kinetism.app.ui.session.LiveArm
 import com.kinetism.app.ui.session.LiveArmState
 import com.kinetism.app.ui.session.SensorStatusCard
@@ -69,6 +70,8 @@ import com.kinetism.ui.theme.Kin
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
@@ -120,6 +123,15 @@ fun PlayScreen(
         }
     val rom = remember(measurements, side) { bestAbductionPeak(measurements, side) }
     val spec = remember(target, side, rom) { target?.let { roundSpec(it, side, rom) } }
+    val result = session.result
+    val planToday =
+        remember(planRows, history, result, target) {
+            result?.let { r ->
+                val plan = (target as? PlayTarget.Exercise)?.plan ?: planRows?.let { patientPlans(it, Instant.now()).current }
+                val zone = ZoneId.systemDefault()
+                planToday(plan, history, session.spec?.item?.id, r.clientId?.takeIf { r.save !is SaveState.Failed }, LocalDate.now(zone), zone)
+            }
+        }
 
     if (session.stage == PlayStage.PLAYING && session.spec != null) {
         GameStage(
@@ -129,6 +141,7 @@ fun PlayScreen(
                 session.endRound()
                 onBack()
             },
+            planToday = planToday,
         )
         return
     }

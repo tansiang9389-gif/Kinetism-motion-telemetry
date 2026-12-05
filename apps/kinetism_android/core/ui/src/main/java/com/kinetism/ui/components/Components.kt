@@ -20,12 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -56,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kinetism.ui.icons.KinIcons
 import com.kinetism.ui.theme.Kin
 import com.kinetism.ui.theme.KinType
 
@@ -78,6 +73,21 @@ fun KCard(
         Card(onClick = onClick, modifier = modifier, shape = TileShape, colors = colors, border = border, content = inner)
     } else {
         Card(modifier = modifier, shape = TileShape, colors = colors, border = border, content = inner)
+    }
+}
+
+/** A tile's title line (DESIGN.md): the icon in the colour of what the tile measures, then its name. */
+@Composable
+fun TileHeader(
+    title: String,
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = Kin.Text, modifier = Modifier.semantics { heading() })
     }
 }
 
@@ -241,12 +251,13 @@ enum class Tone {
     val icon: ImageVector?
         get() =
             when (this) {
-                INFO -> Icons.Filled.Info
-                WARN, ERROR -> Icons.Filled.Warning
-                GOOD -> Icons.Filled.Check
+                INFO -> KinIcons.Info
+                WARN -> KinIcons.Attention
+                ERROR -> KinIcons.Stop
+                GOOD -> KinIcons.Check
                 NEUTRAL -> null
-                PENCIL -> Icons.Filled.Edit
-                INK -> Icons.Filled.CheckCircle
+                PENCIL -> KinIcons.Pencil
+                INK -> KinIcons.Check
             }
 }
 
@@ -292,7 +303,7 @@ fun Pill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(text, color = color, style = MaterialTheme.typography.labelSmall)
@@ -314,7 +325,7 @@ fun Banner(
         color = Kin.palette.tinted(tone.color),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(tone.icon ?: Icons.Filled.Info, contentDescription = null, tint = tone.color, modifier = Modifier.size(22.dp))
+            Icon(tone.icon ?: KinIcons.Info, contentDescription = null, tint = tone.color, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
             Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Kin.Text)
             if (actionLabel != null && onAction != null) {

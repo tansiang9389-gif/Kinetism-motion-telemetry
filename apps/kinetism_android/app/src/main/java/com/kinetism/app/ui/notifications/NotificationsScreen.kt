@@ -42,12 +42,13 @@ fun notificationTitle(n: NotificationRow): String = when (n.type) {
 @Composable
 fun NotificationsScreen(
     repository: KinetismRepository,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenPlan: (planId: String) -> Unit,
+    title: String = "Notifications",
 ) {
     val items by repository.notifications().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
-    KScaffold(title = "Notifications", onBack = onBack) {
+    KScaffold(title = title, onBack = onBack, largeTitle = onBack == null) {
         if (items.isEmpty()) {
             EmptyState("No notifications", "Plan decisions and reminders from your physiotherapist appear here.")
         }

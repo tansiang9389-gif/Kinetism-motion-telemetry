@@ -325,46 +325,43 @@ private fun localDay(
 ): LocalDate? = Timestamps.parse(timestamp)?.atZone(zone)?.toLocalDate()
 
 /**
- * Consecutive local days with at least one game round, ending today, or yesterday when
- * today has none yet (desktop `streak_days`).
+ * The exercise Today offers next: the first one not played today that has a game, else the first
+ * not played today. Null when everything is done.
  */
-fun streakDays(
-    times: Collection<Instant>,
-    today: LocalDate,
-    zone: ZoneId,
-): Int {
-    val days = times.map { it.atZone(zone).toLocalDate() }.toSet()
-    var day = if (today in days) today else today.minusDays(1)
-    var streak = 0
-    while (day in days) {
-        streak++
-        day = day.minusDays(1)
-    }
-    return streak
-}
-
-fun sessionTimes(sessions: List<GameSessionRow>): List<Instant> = sessions.mapNotNull { Timestamps.parse(it.recordedAt) }
+fun nextExercise(lines: List<ExerciseLine>): ExerciseLine? = lines.firstOrNull { !it.doneToday && it.hasGame } ?: lines.firstOrNull { !it.doneToday }
 
 /**
- * The angle fan's lines: the best shoulder lift of each measuring day on [side], oldest first,
- * for the last [limit] days measured. Rows without a usable angle or time are left out.
+ * The best shoulder lift on [side] for each of the seven days ending [today], oldest first; null
+ * for a day without a usable measurement (Today's Shoulder tile).
  */
-fun shoulderFan(
+fun weekBest(
     measurements: List<MeasurementRow>,
     side: Side,
+    today: LocalDate,
     zone: ZoneId,
-    limit: Int = 8,
-): List<Double> = measurements
-    .asSequence()
-    .filter { it.movement == Movement.SHOULDER_ABDUCTION.key && Side.fromKey(it.side) == side }
-    .mapNotNull { row ->
-        val angle = row.peakAngleDeg?.takeIf { it.isFinite() } ?: return@mapNotNull null
-        localDay(row.recordedAt, zone)?.let { it to angle.coerceIn(0.0, 180.0) }
-    }.groupBy({ it.first }, { it.second })
-    .toSortedMap()
-    .values
-    .map { it.max() }
-    .takeLast(limit)
+): List<Double?> {
+    val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
+    val best =
+        measurements
+            .asSequence()
+            .filter { it.movement == Movement.SHOULDER_ABDUCTION.key && Side.fromKey(it.side) == side }
+            .mapNotNull { row ->
+                val angle = row.peakAngleDeg?.takeIf { it.isFinite() } ?: return@mapNotNull null
+                localDay(row.recordedAt, zone)?.let { it to angle.coerceIn(0.0, 180.0) }
+            }.groupBy({ it.first }, { it.second })
+            .mapValues { (_, v) -> v.max() }
+    return days.map { best[it] }
+}
+
+/** What an MMT grade means, in a few plain words (the Strength tile). */
+fun gradeMeaning(grade: Int): String = when (grade.coerceIn(0, 5)) {
+    0 -> "No movement yet"
+    1 -> "A flicker of movement"
+    2 -> "With gravity removed"
+    3 -> "Against gravity"
+    4 -> "Against some resistance"
+    else -> "Against full resistance"
+}
 
 // ---- Grades
 

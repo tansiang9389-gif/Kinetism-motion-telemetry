@@ -2,9 +2,13 @@ package com.kinetism.app.ui.session
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -42,7 +46,9 @@ class AssessWalkthroughTest {
     fun aMeasurementCalibratesBeforeItMeasures() {
         waitForText("Try the demo")
         compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
-        waitForText("Hello, Siti", substring = true)
+        waitForText("Next: ", substring = true)
+        // The arm checks live on the Exercises tab.
+        compose.onNode(hasText("Exercises") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         waitForText("Shoulder: lift to the side")
         compose.onAllNodesWithText("Shoulder: lift to the side").onFirst().performScrollTo()
         // The measurement screen runs a per-frame loop: drive the clock by hand from here on.

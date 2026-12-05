@@ -14,41 +14,48 @@ Kinetism sensors. One APK serves both roles:
 > are provisional estimates for physiotherapist review; force and torque are
 > estimates, not measurements.
 
-It shares the Supabase backend (`supabase/`) with Kinetism Desktop
-(`apps/kinetism_desktop`), and its clinical, calibration and game logic is a
-line-by-line Kotlin port of the desktop's Rust code (see [Parity with the desktop
-app](#parity-with-the-desktop-app)).
+It uses the Supabase backend in `supabase/` (Kinetism Desktop, `apps/kinetism_desktop`,
+has a client for it that is not yet wired into its data store), and its clinical,
+calibration and game logic is a line-by-line Kotlin port of the desktop's Rust code (see
+[Parity with the desktop app](#parity-with-the-desktop-app)).
 
 ## Screenshots
 
 Rendered by the Robolectric walkthrough tests in demo mode (synthetic data), here in
 Black; every screen also comes in White (see [Appearance](#appearance-black-white-or-match-phone)).
 
+Patients have four tabs: **Today** (the day's plan as an open arc, the next exercise with
+one Start button, the apple warm-up, and the arm at a glance: the best shoulder lift this
+week and the confirmed strength grade), **Exercises** (the approved plan and the arm
+checks), **Progress** and **Me** (sensor, sync, appearance, reminders). Physiotherapists
+have **Patients**, **Inbox** and **Settings**.
+
 <table>
   <tr>
-    <td><img src="../../docs/android/welcome.png" width="200" alt="Welcome screen with sign-in and the demo"></td>
-    <td><img src="../../docs/android/patient-home.png" width="200" alt="Patient home: sensor status, today's plan bar and exercises"></td>
-    <td><img src="../../docs/android/patient-assess.png" width="200" alt="Measurement, step 1 of set up, calibrate and measure"></td>
+    <td><img src="../../docs/android/patient-home.png" width="200" alt="Today: the plan arc with 1 of 4 exercises done, the next exercise with its Start button, the warm-up link, and the shoulder and strength tiles"></td>
+    <td><img src="../../docs/android/patient-exercises.png" width="200" alt="Exercises: the approved plan with each exercise, its caregiver note and Play"></td>
+    <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, then strength in ink with a provisional estimate in pencil"></td>
   </tr>
   <tr>
-    <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: confirmed grades in ink and a provisional estimate"></td>
-    <td><img src="../../docs/android/physio-patients.png" width="200" alt="Physiotherapist dashboard with counts and patient flags"></td>
+    <td><img src="../../docs/android/physio-patients.png" width="200" alt="Patients: three counts, search, and patients grouped into Needs attention and On track"></td>
     <td><img src="../../docs/android/physio-confirm-grade.png" width="200" alt="Physiotherapist confirming a provisional grade drawn in pencil"></td>
+    <td><img src="../../docs/android/patient-assess.png" width="200" alt="Measurement, step 1 of set up, calibrate and measure"></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td><img src="../../docs/android/game-pnf-d2.png" width="200" alt="PNF D2 fruit-slicing game in 3D, played upright, with reps, the angle dial and the instruction"></td>
+    <td><img src="../../docs/android/game-pnf-d2.png" width="200" alt="PNF D2 fruit-slicing game in 3D, played upright, with reps, score and stars, the shoulder angle and the instruction"></td>
     <td><img src="../../docs/android/game-warmup-apple.png" width="200" alt="Draw-the-apple warm-up"></td>
-    <td><img src="../../docs/android/game-result.png" width="200" alt="Round result with stars and streak"></td>
+    <td><img src="../../docs/android/game-result.png" width="200" alt="Round result: score, stars, saved for your physio, and today's plan arc at 3 of 4"></td>
   </tr>
 </table>
 
 ## Appearance: Black, White or Match phone
 
-Settings, Appearance offers **Match phone** (the default: it follows the phone's dark or
-light setting), **Black** (light text on black) and **White** (dark text on white). The
+Appearance, on **Me** (Settings for a physiotherapist), offers **Match phone** (the
+default: it follows the phone's dark or light setting), **Black** (light text on black)
+and **White** (dark text on white). The
 choice is kept on the phone and applied before the first frame, so the other mode never
 flashes in. Colours keep their meaning in both modes (teal is the action and the range
 of motion, green is done, violet ink is a grade the physiotherapist confirmed, dashed grey
@@ -56,29 +63,32 @@ pencil is the app's estimate, orange needs attention, red means stop), and tests
 their contrast and colour-blind separation in both. The exercise games stay black in every
 mode, so the 3D arm reads well from a metre away.
 
-For one-sided neglect, Settings, Edge line draws a teal line along the left or right
+For one-sided neglect, Edge line on **Me** draws a teal line along the left or right
 edge of every patient screen as a place to start looking; ask the physiotherapist
 which side helps.
 
 <table>
   <tr>
-    <td><img src="../../docs/android/patient-home-white.png" width="200" alt="Patient home in White"></td>
-    <td><img src="../../docs/android/patient-home.png" width="200" alt="Patient home in Black"></td>
-    <td><img src="../../docs/android/settings-appearance.png" width="200" alt="Settings: Appearance (Match phone, Black, White) and Edge line"></td>
+    <td><img src="../../docs/android/patient-home-white.png" width="200" alt="Today in White"></td>
+    <td><img src="../../docs/android/patient-home.png" width="200" alt="Today in Black"></td>
+    <td><img src="../../docs/android/settings-appearance.png" width="200" alt="Me: sensor, account, and Appearance (Match phone, Black, White)"></td>
   </tr>
 </table>
 
 The look is the Calm Instrument design: see [DESIGN.md](../../DESIGN.md) for its colours,
 type and rules. Numbers use Barlow Semi Condensed, words Atkinson Hyperlegible Next, and
-codes and the live angle Atkinson Hyperlegible Mono, bundled under the SIL Open Font
-License (sources and checksums in [core/ui/FONTS.md](core/ui/FONTS.md)).
+codes Atkinson Hyperlegible Mono, bundled under the SIL Open Font License (sources and
+checksums in [core/ui/FONTS.md](core/ui/FONTS.md)).
 
 ## Try it without hardware or a server
 
 On the welcome screen choose **Try the demo** as a patient or as a physiotherapist.
 The demo uses synthetic patients and the built-in sensor simulator, runs the same app
 code against an in-memory server that applies the database rules, and sends nothing
-anywhere; leaving the demo discards it. Every screen shows a DEMO banner.
+anywhere; leaving the demo discards it. **Me** (Settings for a physiotherapist) shows that
+the demo is running and has **Exit demo**; every page of a demo PDF report says so.
+
+<img src="../../docs/android/welcome.png" width="200" alt="Welcome screen: Try the demo as a patient and caregiver or as a physiotherapist">
 
 ## Requirements
 
@@ -122,7 +132,7 @@ fine for demos but not for distribution.
 | Source | How |
 | --- | --- |
 | **Bluetooth · `Physio_A` pair** | Switch the sensors on and close any other app connected to them (a connected sensor stops advertising). The app finds the master by its name, asks for a 247-byte MTU (the 8-value CSV payload is ~55 bytes) and leaves the connection interval at the firmware's 30–50 ms preference so the master's ESP-NOW link to the forearm sensor is not starved. |
-| **Wi-Fi · `KIN1` board** | Put the phone and the board on the same 2.4 GHz network and set `UDP_HOST` in `include/secrets.h` to the phone's IP address (shown on the Connect screen). Port 4210 (changeable in Settings). One IMU: shoulder abduction and the games work; elbow flexion needs the Bluetooth pair. |
+| **Wi-Fi · `KIN1` board** | Put the phone and the board on the same 2.4 GHz network and set `UDP_HOST` in `include/secrets.h` to the phone's IP address (shown on the Connect screen). Port 4210 (changeable on Me). One IMU: shoulder abduction and the games work; elbow flexion needs the Bluetooth pair. |
 | **Simulator** | A virtual arm whose quaternion frames go through the same parser. Practice only in a real account (never saved); saved in the demo. |
 
 A foreground notification keeps the link alive while the app is briefly in the
@@ -151,16 +161,23 @@ first.
 Each exercise of the approved, unexpired plan opens a briefing (what to do, the
 assistance level, the caregiver's instructions, the safety note, the sensor and a
 calibration step), then the game: full screen and upright (portrait), the 3D arm in a
-mirror view, voice encouragement through Android text-to-speech (switchable in
-Settings), and a result card with the score, stars and streak.
+mirror view, voice encouragement through Android text-to-speech (switchable on Me),
+and a result card.
 
-While moving, the screen stays quiet: the reps done with a tally and one pause button at
-the top; the shoulder angle on a dial with the round's best, and one instruction, at the
-bottom. Points and stars wait for the result card. The pause button opens a sheet with
-Resume, End round (or Skip apple), the camera view, Exit round and **It hurts, stop
-now**, which ends the round at once without saving and tells the patient to rest and to
-tell the physiotherapist if the pain stays. HUD text grows with the phone's font size up
-to 1.5×, so the arm and the fruit stay in view even at the largest text.
+While playing, three watch-style fields are readable from the stand: **REPS** ("3/8") at
+the top left; **SCORE** with three stars at the top right, the mean of what was tried so
+far (reps, apples, or a reach game's targets, hit or missed), so it reads like the result
+from the first try and meets it at the end; and the **SHOULDER** angle with the round's
+best at the bottom left, over one instruction. Beside the score sit the pause button and
+**End round** (or Skip apple). Pause opens a sheet with
+Resume, End round, the camera view, Exit round and **It hurts, stop now**, which ends the
+round at once without saving and tells the patient to rest and to tell the
+physiotherapist if the pain stays. HUD text grows with the phone's font size up to 1.5×,
+so the arm and the fruit stay in view even at the largest text.
+
+The result card shows the score, stars, "8 reps · 7 clean · shoulder up to 96°", whether
+the round was saved for the physiotherapist (or why it is practice), any level unlocked,
+and today's plan arc with the finished exercise's segment filling in.
 
 <table>
   <tr>
@@ -170,7 +187,7 @@ to 1.5×, so the arm and the fruit stay in view even at the largest text.
 
 | Level | Plan exercises |
 | --- | --- |
-| Draw the apple | Warm-up on the home screen; needs no plan, practice only, never saved |
+| Draw the apple | Warm-up from Today or Exercises; needs no plan, practice only, never saved |
 | PNF D1 / D2 slice | Diagonal fruit slicing across the body |
 | Tabletop sliding, supine lift, anti-gravity raise | Reach games: slide or lift the hand to each glowing target |
 | Isometric hold | Move to the target and hold still |
@@ -250,8 +267,8 @@ $env:KINETISM_IT_KEY = "<anon key from: npx supabase status>"
 * Voice encouragement needs a text-to-speech engine (Google's is preinstalled on most
   phones); without one the games run silently.
 * Android 16 and later ignore the portrait request on large screens (tablets, unfolded
-  foldables); held sideways there, the game keeps the reps, the angle dial and the
-  controls at the sides.
+  foldables); held sideways there, the game keeps its three fields and the controls in
+  the corners.
 * Password reset and resend-confirmation are not built (an administrator resets
   passwords in the Supabase dashboard).
 * Billing and referral codes, messaging, AI coaching and iOS are out of scope.

@@ -39,10 +39,22 @@ colors:
   star-light: "#B07A00"
   pencil-light: "#3B4643"
 typography:
+  hero:
+    fontFamily: Barlow Semi Condensed
+    fontWeight: 700
+    fontSize: 62sp
+    lineHeight: 58sp
+    fontFeature: tnum
   metric-hero:
     fontFamily: Barlow Semi Condensed
     fontWeight: 700
     fontSize: 64sp
+    lineHeight: 1
+    fontFeature: tnum
+  tile:
+    fontFamily: Barlow Semi Condensed
+    fontWeight: 700
+    fontSize: 52sp
     lineHeight: 1
     fontFeature: tnum
   metric:
@@ -95,11 +107,6 @@ typography:
     fontWeight: 500
     fontSize: 16sp
     fontFeature: zero
-  angle-live:
-    fontFamily: Atkinson Hyperlegible Mono
-    fontWeight: 700
-    fontSize: 44sp
-    lineHeight: 1
 rounded:
   inner: 14dp
   tile: 24dp
@@ -147,11 +154,23 @@ components:
     rounded: "{rounded.full}"
     tintDark: 12%
     tintLight: 10%
-  plan-bar:
-    segmentGap: 6dp
-    height: 12dp
+  plan-arc:
+    shape: open horseshoe, never a closed ring
+    sweep: 290deg
+    segmentGap: 9deg
+    diameter: 160dp
+    stroke: 16dp
     doneColor: "{colors.plan}"
     todoColor: "{colors.track}"
+  day-bars:
+    days: 7
+    color: "{colors.range}"
+    missingDay: 4dp stub in "{colors.track}"
+  range-chart:
+    lineColor: "{colors.range}"
+    lineWidth: 3dp
+    dots: hollow, the newest filled
+    referenceLine: dashed "{colors.text-faint}", labelled in a 64dp right gutter
   angle-fan:
     zero: arm down
     sessionLine: "{colors.text-faint}"
@@ -165,8 +184,19 @@ components:
     height: 10dp
     fillColor: "{colors.primary}"
     trackColor: "{colors.surface-raised}"
+  glance-tile:
+    backgroundColor: "{colors.surface}"
+    rounded: 20dp
+    number: 40sp
+  search:
+    backgroundColor: "{colors.surface-raised}"
+    rounded: "{rounded.full}"
+    height: 48dp
+  hud-field:
+    label: 15sp caps, 0.08em, "{colors.text-muted}"
+    value: "{typography.metric}"
   hud-pause:
-    size: 76dp
+    size: 72dp
     backgroundColor: "{colors.surface-raised}"
     iconColor: "{colors.text}"
   tab-bar:
@@ -186,7 +216,7 @@ components:
 **Appearance:** three choices in Settings, kept on the phone: **Match phone** (the default, following the phone's dark or light setting), **Black** (light text on black) and **White** (dark text on white). Every colour keeps its meaning in both. Exercise games stay black in all three.
 
 **Mode per surface:**
-- Patient Today, Plans, Progress: Operate, low density, one primary action per screen.
+- Patient Today, Exercises, Progress and Me (bottom tabs): Operate, low density, one primary action per screen.
 - Calibration (before every game and every test): Operate, one step at a time, large pose picture.
 - Exercise (game) screens: Experience, played with the phone upright (portrait) on a stand at arm's length, so values must be readable from about a metre away.
 - Physiotherapist dashboard and patient detail: Operate, denser, Garmin-style glance tiles and rows.
@@ -198,7 +228,7 @@ components:
 - True-black canvas with graphite tiles (or white tiles on a pale grey canvas); depth from surface steps, never shadows or glows.
 - Big condensed numbers in the colour of what they measure.
 - One teal action per patient screen, as a full-width pill.
-- Curves only mean angles: plans and reps are straight segmented bars you can count; range of motion is a goniometer fan.
+- Things you can count: today's plan is an open horseshoe of segments (never a closed ring), reps and grades are segmented bars, a week is seven bars, and range is one teal line from where you started.
 - Pencil and ink: the app's estimates are pencil (grey, dashed, the word "Estimate"); only the physiotherapist's confirmed grades are ink.
 - Calibration comes first: every game and every test starts with the two-pose calibration, and no degree exists before it.
 - Calm: softened hues, nothing flashes, one celebration a day.
@@ -212,7 +242,7 @@ components:
 - `pencil` marks what the app only estimates: provisional grades and practice rounds, always dashed or worded "Estimate" or "Practice".
 - `attention` means somebody needs to act: plan to review, caregiver needed, sensor problem, simulator.
 - `danger` means stop: pain, stop, errors. It is never used for a low grade or a missed day.
-- `star` is used only for star glyphs on results.
+- `star` is used only for star glyphs: the running score in the game and the result.
 
 **Black, White or Match phone:** Black is the signature look. Patients exercise at home, often in the evening, with the phone on a stand; black makes the coloured metrics and the 3D scene readable at a distance and matches both references. White serves people who read better with dark text on a light screen, and its tokens are the ones used for the PDF reports. Match phone, the default, follows the phone's dark or light setting, as Garmin Connect does. The choice is saved on the phone and read before the first frame, so the other mode never flashes in. Exercise (game) screens stay black in every mode: the 3D scene is drawn for black and must read at about a metre.
 
@@ -229,19 +259,25 @@ Status never relies on colour alone: every chip and banner carries an icon and a
 Two families, two jobs, plus one mono, all under the SIL Open Font License and bundled as static files because the app works offline. Sources, licences and SHA-256 checksums are in [FONTS.md](apps/kinetism_android/core/ui/FONTS.md).
 - **Barlow Semi Condensed** (Jeremy Tribby), 600 and 700, for numbers and data labels. It is drawn from California highway signs, plates and buses, so values read at a distance, and its condensed width fits big numbers in half-width tiles.
 - **Atkinson Hyperlegible Next** (Braille Institute), 400 and 700, for every word. It was "developed specifically to increase legibility for readers with low vision", which fits stroke survivors with visual problems.
-- **Atkinson Hyperlegible Mono** (Braille Institute), 500 and 700, for invitation and patient codes, initials and the live angle in the exercise HUD. Its digits are tabular and its zero is slashed, so codes read aloud between physiotherapist and caregiver cannot mix up 0/O or 1/l.
+- **Atkinson Hyperlegible Mono** (Braille Institute), 500 and 700, for invitation and patient codes typed or read aloud. Its digits are tabular and its zero is slashed, so codes read aloud between physiotherapist and caregiver cannot mix up 0/O or 1/l.
 
 Barlow and Atkinson Next have proportional digits by default. Every number that updates live sets `fontFeatureSettings = "tnum"` (the `KinType` styles do) or it jitters as digits change. Patient body text is 18sp, following the Stroke Association's 14–18 pt guidance. Titles are two steps larger. Layouts must survive 200% font scale. In the game, HUD text grows with the phone's font size up to 1.5×, with Android's non-linear font scaling (body text grows, big numbers barely do), so the HUD never covers the scene; a test checks the bands at 200%.
 
-**Labels:** labels in caps exist only as data-field names inside tiles and the game HUD ("PATIENTS 3", "SHOULDER 53°"), never as kickers above headings. A section's context line sits under its title in sentence case: "Edge line", then "For one-sided neglect".
+**Labels:** labels in caps exist only as data-field names in the game HUD ("REPS", "SCORE", "SHOULDER"), never as kickers above headings. A section's context line sits under its title in sentence case: "Edge line", then "For one-sided neglect".
+
+**Readings:** a number and its unit are one reading on one baseline, as on a watch face: the unit or the "/4" half size and muted, the degree sign raised to the top of the digits ("96°").
 
 ## Layout
 
-Phones only. Patient screens use a single centred column with 20dp side margins: hero, one primary action, then tiles. Key content stays in the centre column, never only at one screen edge, so people with one-sided visual loss or neglect can use it, and the layout works for left- and right-sided stroke survivors. Physiotherapist screens use 16dp margins, a glance grid of counts, then grouped rows.
+Phones only. Patient screens use a single centred column with 20dp side margins: hero, one primary action, then tiles. Key content stays in the centre column, never only at one screen edge, so people with one-sided visual loss or neglect can use it, and the layout works for left- and right-sided stroke survivors. Physiotherapist screens use 16dp margins, a glance row of counts, then grouped rows.
 
-**Planned, not built yet:** a bottom tab bar (Today, Exercises, Progress and Me for patients; Patients, Inbox and Settings for physiotherapists) with a restructured Today. Until then the home screens keep their cards and top-bar actions (see [TODOS.md](TODOS.md)).
+**Navigation:** a bottom tab bar, icon and word on every tab. Patients: **Today**, **Exercises**, **Progress**, **Me**. Physiotherapists: **Patients**, **Inbox** (with the unread count) and **Settings**. A tab's page opens with a 32sp title, its context line under it ("Saturday 5 December", "Right arm", "Good morning, Aina") and round actions on the right; screens opened from a tab have a top bar with Back and no tab bar. Changing tabs, also through a link or a notification, always opens that tab's page: screens opened from a tab close, and a tab's page keeps its scroll and choices.
 
-Exercise screens are played upright (portrait), full screen with the system bars hidden. The HUD keeps a top band (the exercise, reps, pause) and a bottom band (angle dial, simulator badge, instruction); the middle belongs to the 3D scene, framed so every level's targets fit between the bands on both sides. On large screens, where Android ignores the orientation request, the HUD moves to the sides.
+**Today** is the patient's first screen, used with the caregiver: the plan arc with "2/4 exercises done", "Next: PNF D2 Slice" with its reps, mode and "Caregiver needed", one teal action to start it, a text link to the apple warm-up, then "Your arm": the best shoulder lift this week (with seven day bars) and the confirmed strength grade. The sensor, sync and settings live on **Me**; the plan's exercises and the arm checks on **Exercises**; the trends on **Progress**.
+
+**Patients** (physiotherapist): three glance tiles (need attention and plans to review in `attention`, grades to confirm in ink), a search pill, then two groups, "Needs attention" (most urgent first) and "On track". Each row has the initial, the name, the code and arm, the latest confirmed shoulder (S) and elbow (E) grades in ink, and chips that say why; an on-track patient shows on how many of the last seven days they were active.
+
+Exercise screens are played upright (portrait), full screen with the system bars hidden. The HUD keeps a top band (reps, score, pause and End round) and a bottom band (the shoulder angle, simulator badge, instruction); the middle belongs to the 3D scene, framed so every level's targets fit between the bands on both sides. On large screens, where Android ignores the orientation request, the fields move to the corners.
 
 ## Elevation & Depth
 
@@ -249,37 +285,39 @@ No shadows, no glows. Depth is the step from canvas to surface to raised surface
 
 ## Shapes
 
-Tiles 24dp; inner wells, rows and inputs 14dp; buttons, chips, and bar segments are full pills. Bars and grade segments keep visible gaps so segments can be counted. Only angles curve.
+Tiles 24dp; glance tiles 20dp; inner wells, rows and inputs 14dp; buttons, chips, the search field and bar segments are full pills. Bars, arc and grade segments keep visible gaps so segments can be counted. Curves are for the plan arc, which stays open at the bottom, and for angles; trends are straight lines between dots.
 
 ## Components
 
-- **Plan bar (Today hero):** a straight bar with one segment per prescribed exercise and 6dp gaps. Done segments use `plan`; the rest use `track`. Above it, "1 of 4 exercises done today" with the count in metric type. A bar, not an arc: curves are kept for angles, and nothing may look like Apple's Activity rings.
-- **Angle fan:** a goniometer half fan from the shoulder: 0° is the arm down, 90° level with the shoulder, 180° overhead. One line per day of measuring (earlier ones in `text-faint`, the newest bold in `range`), the first one dashed, and a target as a translucent `range` wedge. "Higher line, higher arm" needs no reading. It is the hero of shoulder progress, the Shoulder tile on Today, and the game's angle dial.
-- **Metric tile:** a caps label, the value in Barlow in the colour of its meaning, a context line in `text-muted`. Tap opens detail.
-- **Grade, ink and pencil:** a confirmed grade is a solid `strength` (ink) badge with the grade. An estimate is a dashed `pencil` badge or chip, "Estimate 3", with "your physio checks it". +/− modifiers appear in the label only. In the physiotherapist's grade picker the chosen grade is solid ink and the others are raised boxes edged with the grade ramp. The ramp (`strength` from light to full, by grade) is a fill and edge colour only, never a text colour: low grades sit too close to the surface to carry a digit. Planned: the five-segment grade bar with the physiotherapist's initials and the date in mono.
+- **Plan arc (Today hero):** an open horseshoe, 290° with the opening at the bottom, one segment per prescribed exercise with 9° gaps. Done segments use `plan`; the rest use `track`. In the middle the count in `hero` type ("2", with "/4" half size and muted) over "exercises done". Open, so it never reads as Apple's closed Activity rings. Screen readers hear "2 of 4 exercises done today". On the round result it is smaller (132dp) and the segment the round completed fills in.
+- **Day bars:** seven bars for the last seven days, oldest first, scaled to the best; a day without a value is a short stub on the track. Under the Shoulder tile's number on Today.
+- **Range chart:** a teal line with hollow dots, one per day measured, the newest filled; dashed `text-faint` reference lines for where the patient started and, for the shoulder, 90° (level with the shoulder), labelled in a right gutter, with a caption saying so. Week · Month · All above it, Month first because range is checked about weekly. Next to the number, "↑ 34° since you started".
+- **Angle fan:** a goniometer half fan from the shoulder: 0° is the arm down, 90° level with the shoulder, 180° overhead. One line per day of measuring (earlier ones in `text-faint`, the newest bold in `range`), the first one dashed. It stays in the physiotherapist's movement range card.
+- **Metric tile:** an icon and a name in the colour of what it measures, the value in Barlow (`tile`, 52sp) in that colour, a context line in `text-muted`. Tap opens detail.
+- **Grade, ink and pencil:** a confirmed grade is ink: the number in `strength` and a five-segment grade bar filled in `strength`. An estimate is pencil: the number in `pencil` and the bar outlined in dashed `pencil`, worded "Provisional · your physio checks it". +/− modifiers appear in the label only, with a true minus sign (3−). In the physiotherapist's grade picker the chosen grade is solid ink and the others are raised boxes edged with the grade ramp. The ramp (`strength` from light to full, by grade) is a fill and edge colour only, never a text colour: low grades sit too close to the surface to carry a digit.
 - **Section header:** the title first, its context line under it in sentence case and `text-muted`, an optional action at the end.
 - **Calibration step:** comes before every game (in its briefing, "Before you play") and every test (step 2 of a "Set up · Calibrate · Measure" step bar), because the degrees only work after it.
   - Two poses, one at a time, each held still for about a second: the arm relaxed by the side, then raised straight forward (at least 25°, about 60° ideal). A large side-view pose picture; the forward pose shows its 60° angle as an arc.
   - Progress of the held pose is a straight `calibration-hold-bar`, with "Hold still…" in words; movement restarts it and says so.
-  - Until both poses are captured no angle exists: no live degree, peak, trace, angle dial or fan, and the game's Start and the test's measuring step stay disabled with the reason in words ("Calibrate first so your hand can drive the game").
+  - Until both poses are captured no angle exists: no live degree, peak, trace, angle field or chart, and the game's Start and the test's measuring step stay disabled with the reason in words ("Calibrate first so your hand can drive the game").
   - Captured once, the calibration carries over to the next game or test until the sensor, the Wi-Fi board or the arm side changes; "Calibrate again" is always offered. A round never starts uncalibrated: Play again after a lost calibration returns to this step.
-- **Range chart:** a teal line with dashed reference lines for the start value and the physiotherapist's goal.
-- **Chips:** 32dp pill with an icon and a word on an opaque tint: Done (`plan`), Needs attention (`attention`), Stopped (`danger`), Estimate or Practice (`pencil`, dashed), Neutral (`text-muted` on raised).
+- **Chips:** 32dp pill with an icon and a word on an opaque tint: Done (`plan`), Needs attention (`attention`), Grades to confirm (ink), Stopped (`danger`), Estimate or Practice (`pencil`, dashed), Neutral (`text-muted` on raised).
 - **Buttons:**
   - Primary: a teal pill, 64dp high, one per patient screen.
   - Secondary: a raised pill, 52dp.
-  - Tertiary: a text button.
+  - Tertiary: a text button in the text colour with an icon ("Warm up first: draw the apple").
+  - Round: a 44dp raised circle for header actions (the bell with its count, Add patient) and the initial avatar.
   - Disabled: a raised pill in `text-faint`, with the reason next to it, for example "Connect the sensor first" or "Start after calibrating".
-- **Exercise HUD (upright):** quiet while moving, as Apple's workout guidance asks, with at most three live numbers.
-  - Top left: the exercise, then the reps done in `metric` type with "/8 reps" (or rounds, or apples) and the tally bar, one segment per rep.
-  - Top right: one 76dp pause button. Pause, skip, the camera view and exit live in the pause sheet, not on the scene.
-  - Bottom left: the angle dial (live line, best tick) with "SHOULDER", the live angle in `angle-live` mono and "best 78°".
+- **Exercise HUD (upright):** three watch-style fields readable from arm's length on the stand, a name in caps over a big tabular number.
+  - Top left: REPS, "3/8" (or rounds, or apples).
+  - Top right: SCORE, "74%" with three stars: the mean of what was tried so far (reps, apples, or a reach game's targets, hit or missed), so it reads like the result from the first try and meets it at the end; a dash before the first. Beside it, one 72dp pause button with End round (or Skip apple) under it.
+  - Bottom left: SHOULDER, the live angle in `range` teal and "best 78°".
   - Bottom right, with the simulator only: a "Simulator" badge and the Auto-play switch.
   - Bottom: one instruction pill across the width; with the simulator under the finger it adds "Drag on the scene to move the hand".
-  - No running score or stars while playing; each slice may still burst with its +100 next to the fruit. While sensor data is missing, the HUD says so in words.
+  - Each slice may burst with its +100 next to the fruit. While sensor data is missing, the HUD says so in words.
 - **3D scene:** the arm, the fruit on the PNF diagonal (the fruit-slicing "ninja cutter" game), the reach targets and the apple outline stay fully 3D and black in every appearance, on the dark `scene` colour.
 - **Pause sheet:** a bottom sheet within thumb reach: the reps so far, whether simulator rounds are saved, Resume (primary), End round (or Skip apple) and the camera View, Exit round, and "It hurts, stop now" (`danger` tint, warning icon). That one tap ends the round at once without saving, and the briefing then tells the patient to rest and to tell the physiotherapist if the pain stays. Planned: telling the physiotherapist automatically (TODOS.md).
-- **Round result:** the score, stars, reps, accuracy and range, the best before, the streak and whether the round was saved; Play again and Done. Planned: a "Saved for your physio" chip and the plan bar filling its next segment.
+- **Round result:** the exercise, the score (84sp) with its stars, "8 reps · 7 clean · shoulder up to 96°", a chip that says whether it was kept ("Saved for your physio", or why not in pencil), any newly unlocked level, then today's plan arc with this exercise's segment filling in and "One exercise left today". Play again (secondary) and Done (primary).
 - **Edge line (neglect anchor, opt-in):** Settings, Edge line: Off, Left edge or Right edge. A 6dp `primary` line along that edge of every patient screen, as a scanning cue for one-sided neglect, chosen with the physiotherapist. It is a setting on the phone; planned: the physiotherapist sets it and it syncs (TODOS.md).
 
 ## Do's and Don'ts
@@ -293,31 +331,37 @@ Tiles 24dp; inner wells, rows and inputs 14dp; buttons, chips, and bar segments 
 - Do mark every estimate in pencil and every confirmed grade in ink.
 - Do check new screens in Black and in White.
 - Do use the physical left and right for the edge line, also in right-to-left languages.
-- Don't draw closed concentric rings, and don't curve anything that is not an angle.
-- Don't use red for low grades or missed days.
+- Don't draw closed concentric rings; the plan arc stays open at the bottom.
+- Don't use red for low grades, a dropped grade or missed days.
 - Don't flash, pulse, auto-scroll, show confetti or warn about a lost streak; rest days are part of the plan.
 - Don't put a label above a heading, a card inside a card, or a shadow or glow on the canvas.
-- Don't show more than three live numbers during an exercise, or a running score before the round is done.
+- Don't show more than three live readings during an exercise.
 - Don't turn the game white: exercise screens stay black.
+- Don't put a demo banner on the screens: the demo looks like the real app. Me (or Settings) says it is the demo and has Exit demo; every page of a demo PDF says so.
 
 ## Motion
 
 - **Approach:** minimal-functional.
 - **Easing:** enter ease-out, exit ease-in, move ease-in-out.
-- **Duration:** micro 100ms (press), short 200ms (state), medium 300ms (screen), long 600ms (plan bar fill).
-- **The one authored moment (planned):** when a round is saved, the next plan segment fills in 600ms and the count steps up, with one confirm haptic. No confetti, no flashing, no sound burst. With "Remove animations" on, the final state appears at once.
+- **Duration:** micro 100ms (press), short 200ms (state), medium 300ms (screen), long 600ms (plan arc fill).
+- **The one authored moment:** when a round is kept, the result card's plan arc fills that exercise's segment in 600ms. No confetti, no flashing, no sound burst. Planned: one confirm haptic, and the final state at once with "Remove animations" on.
 
 ## Implementation
 
 | Piece | Where |
 | --- | --- |
 | Palettes (`Palettes.Dark` for Black, `Palettes.Light` for White), `Kin` tokens, `KinType`, typography, `KinetismTheme(dark)` | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/theme/KinetismTheme.kt` |
-| Tile, buttons, chips, banners, grade badge, plan, tally and step bars | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/components/Components.kt` |
-| Angle fan and dial | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/charts/AngleFan.kt` |
+| Tile and tile header, buttons, chips, banners, grade badge, step bars | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/components/Components.kt` |
+| Readings (number, unit and raised degree on one baseline) | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/components/Reading.kt` |
+| Tab bar, round buttons, avatar, Week · Month · All | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/components/Navigation.kt` |
+| Icons (2dp strokes, round caps) | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/icons/KinIcons.kt` |
+| Plan arc; grade bar, day bars and range chart | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/charts/` (`PlanArc.kt`, `TileCharts.kt`) |
+| Angle fan | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/charts/AngleFan.kt` |
+| Tab shell and both roles' tabs | `apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/KinetismRoot.kt` |
 | Appearance and edge line choice | `apps/kinetism_android/app/src/main/java/com/kinetism/app/settings/AppearanceStore.kt`, the Settings screen |
-| Always-black game, HUD and pause sheet | `apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/games/` (`Scene3d.kt`, `GameScreen.kt`) |
+| Always-black game, HUD, pause sheet and result | `apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/games/` (`Scene3d.kt`, `GameScreen.kt`) |
 
-Tests keep the rules: `PaletteTest` (contrast, chips, chart and guide lines, the ink ramp, colour-blind ΔE), `AppearanceTest` (the saved choice is applied before the first frame and switches live), `GameRenderTest` (the game and its HUD stay black in White, the HUD bands stay clear at 200% text, the pain stop), `GradePickerTest` (every grade digit reads on its box in both modes), `EdgeLineTest` (the line keeps its side, also right to left), and the demo walkthroughs, which render every screen in both modes.
+Tests keep the rules: `PaletteTest` (contrast, chips, chart and guide lines, the ink ramp, colour-blind ΔE), `AppearanceTest` (the saved choice is applied before the first frame and switches live), `GameRenderTest` (the game and its HUD stay black in White, the HUD bands stay clear at 200% text, the three HUD fields, the result's plan arc, the pain stop), `GradePickerTest` (every grade digit reads on its box in both modes), `EdgeLineTest` (the line keeps its side, also right to left), and the demo walkthroughs, which go through the tabs and render every screen in both modes.
 
 ## Decisions Log
 | Date | Decision | Rationale |
@@ -333,5 +377,10 @@ Tests keep the rules: `PaletteTest` (contrast, chips, chart and guide lines, the
 | 2026-12-05 | Context lines under titles, in sentence case | No kicker labels above headings |
 | 2026-12-05 | The appearance choice is kept in SharedPreferences | It is read before the first frame, so the other mode never flashes in |
 | 2026-12-05 | The edge line ships as a phone setting; "It hurts, stop now" ships as a local stop | Letting the physiotherapist set the line, and telling the physiotherapist about a stop, need backend work (TODOS.md) |
-| 2026-12-05 | Tab bars and a restructured Today deferred | They change navigation for both roles and need their own change and tests (TODOS.md) |
+| 2026-12-05 | Tab bars and a restructured Today deferred | They change navigation for both roles and need their own change and tests (TODOS.md); since built, see below |
 | 2026-12-05 | HUD at large text: the count in `metric` (48sp), text capped at 1.5× with non-linear scaling, the dial and the simulator in one row, no in-rep progress line | Keeps the scene clear at 200% font and the HUD at three live numbers |
+| 2026-12-05 | The first proposal's screens are the final UI: tab bars for both roles, Today, Progress, the physiotherapist's Patients, the three-field HUD and the round result | The user chose them ("I want this screen. Use this as the final UI"). This supersedes v2's straight plan bar, "only angles curve", the angle fan on Today and in the HUD, and "no running score": the plan arc stays open, and the HUD score is the mean of what was tried so far so it never contradicts the result |
+| 2026-12-05 | Kept from v2 inside the final screens: estimates in pencil (not v1's lavender dashes), the pause sheet with "It hurts, stop now", calibration first, the edge line, Black, White and Match phone | Only the physiotherapist writes in ink; the safety and accessibility rules were asked for separately |
+| 2026-12-05 | The shoulder chart's lines are where the patient started and 90°, not a goal; Progress opens on Month; the HUD numbers are 48sp, not 64 | The app stores no physiotherapist goal; range is checked about weekly, so a week often holds one dot; 64sp does not fit the upright HUD bands at large text |
+| 2026-12-05 | A patient with only grades to confirm is "On track"; a dropped grade is orange, not red | Grades to confirm have their own ink count, as in the proposal; red means stop, never a low grade |
+| 2026-12-05 | No demo banner on the screens | The user asked to remove it. The demo still says so on Me (or Settings), where Exit demo is, and on every page of a demo PDF |

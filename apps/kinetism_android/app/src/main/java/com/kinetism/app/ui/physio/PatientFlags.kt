@@ -68,6 +68,8 @@ data class PatientOverview(
     /** Calendar days since [lastActivity], or since the record was made when nothing was recorded yet. */
     val idleDays: Long?,
     val flags: Set<PatientFlag>,
+    /** Calendar days of the last seven, today included, with a live game, live measurement or assessment. */
+    val activeDays7: Int = 0,
 ) {
     val grades: List<MovementGrades> get() = listOf(shoulder, elbow)
 
@@ -75,12 +77,19 @@ data class PatientOverview(
 
     val needsAttention: Boolean get() = flags.isNotEmpty()
 
+    /**
+     * The patient list's "On track": nothing to act on but grades to confirm, which the list
+     * counts on their own (in ink, as grades, not in the attention colour).
+     */
+    val onTrack: Boolean get() = flags.all { it == PatientFlag.GRADES_TO_CONFIRM }
+
     val droppedMovements: List<Movement> get() = grades.filter { it.dropped }.map { it.movement }
 }
 
 /** Totals for the summary tiles. */
 data class PhysioSummary(
     val patients: Int,
+    /** Patients not [PatientOverview.onTrack]: the list's "Needs attention" group. */
     val needAttention: Int,
     val pendingPlans: Int,
     val unconfirmedGrades: Int,
@@ -125,18 +134,23 @@ object PatientFlags {
         val own = assessments.filter { it.patientId == patient.id }.sortedWith(NEWEST_FIRST)
         val provisional = own.filter { !it.isConfirmed }
         val pending = plans.filter { it.patientId == patient.id && it.status == PlanStatus.PENDING.key }
-        val lastGame =
+        val gameTimes =
             games
                 .filter { it.patientId == patient.id && it.dataSource == MeasurementRow.DATA_SOURCE_LIVE }
                 .mapNotNull { Timestamps.parse(it.recordedAt) }
-                .maxOrNull()
-        val lastMeasurement =
+        val measurementTimes =
             measurements
                 .filter { it.patientId == patient.id && it.dataSource == MeasurementRow.DATA_SOURCE_LIVE }
                 .mapNotNull { Timestamps.parse(it.recordedAt) }
-                .maxOrNull()
-        val lastAssessment = own.mapNotNull { Timestamps.parse(it.assessedAt) }.maxOrNull()
-        val lastActivity = listOfNotNull(lastGame, lastMeasurement, lastAssessment).maxOrNull()
+        val assessmentTimes = own.mapNotNull { Timestamps.parse(it.assessedAt) }
+        val lastActivity = listOfNotNull(gameTimes.maxOrNull(), measurementTimes.maxOrNull(), assessmentTimes.maxOrNull()).maxOrNull()
+        val today = now.atZone(zone).toLocalDate()
+        val activeDays7 =
+            (gameTimes + measurementTimes + assessmentTimes)
+                .map { it.atZone(zone).toLocalDate() }
+                .filter { !it.isAfter(today) && !it.isBefore(today.minusDays(6)) }
+                .toSet()
+                .size
         val idleDays = (lastActivity ?: Timestamps.parse(patient.createdAt))?.let { daysBetween(it, now, zone) }
         val shoulder = movementGrades(Movement.SHOULDER_ABDUCTION, own, patient.affectedSide)
         val elbow = movementGrades(Movement.ELBOW_FLEXION, own, patient.affectedSide)
@@ -158,6 +172,7 @@ object PatientFlags {
             lastActivity = lastActivity,
             idleDays = idleDays,
             flags = flags,
+            activeDays7 = activeDays7,
         )
     }
 
@@ -182,7 +197,7 @@ object PatientFlags {
 
     fun summary(overviews: List<PatientOverview>): PhysioSummary = PhysioSummary(
         patients = overviews.size,
-        needAttention = overviews.count { it.needsAttention },
+        needAttention = overviews.count { !it.onTrack },
         pendingPlans = overviews.sumOf { it.pendingPlans.size },
         unconfirmedGrades = overviews.sumOf { it.provisional.size },
     )

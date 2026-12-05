@@ -1,5 +1,9 @@
 package com.kinetism.app.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -9,12 +13,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.kinetism.app.AppContainer
@@ -25,7 +34,6 @@ import com.kinetism.app.ui.auth.ClaimInviteScreen
 import com.kinetism.app.ui.common.KScaffold
 import com.kinetism.app.ui.common.LocalDemo
 import com.kinetism.app.ui.common.LocalEdgeLine
-import com.kinetism.app.ui.common.LocalExitDemo
 import com.kinetism.app.ui.games.PlayScreen
 import com.kinetism.app.ui.nav.AssessRoute
 import com.kinetism.app.ui.nav.ConfirmGradeRoute
@@ -60,10 +68,14 @@ import com.kinetism.data.backend.AuthState
 import com.kinetism.data.model.PatientRow
 import com.kinetism.data.repo.KinetismRepository
 import com.kinetism.ui.components.Banner
+import com.kinetism.ui.components.KinTabBar
 import com.kinetism.ui.components.LoadingBox
 import com.kinetism.ui.components.PrimaryButton
 import com.kinetism.ui.components.QuietButton
+import com.kinetism.ui.components.TabItem
 import com.kinetism.ui.components.Tone
+import com.kinetism.ui.icons.KinIcons
+import com.kinetism.ui.theme.Kin
 import kotlinx.coroutines.launch
 
 /** Root: authentication, then the patient or physiotherapist app by role. */
@@ -78,10 +90,7 @@ fun KinetismRoot(
     val repository by container.repository.collectAsStateWithLifecycle()
     val inDemo by container.inDemo.collectAsStateWithLifecycle()
 
-    CompositionLocalProvider(
-        LocalDemo provides inDemo,
-        LocalExitDemo provides if (inDemo) container::exitDemo else null,
-    ) {
+    CompositionLocalProvider(LocalDemo provides inDemo) {
         val s = session
         when (val a = auth) {
             AuthState.Loading -> LoadingBox(text = "Starting Kinetism…")
@@ -160,10 +169,10 @@ private fun PatientApp(
                 toConnectSensor = { nav.navigate(ConnectSensorRoute) { launchSingleTop = true } },
                 toAssess = { nav.navigate(AssessRoute(it)) },
                 toPlay = { nav.navigate(PlayRoute(it)) },
-                toPlans = { nav.navigate(PlansRoute) { launchSingleTop = true } },
-                toProgress = { nav.navigate(ProgressRoute) { launchSingleTop = true } },
+                toPlans = { nav.switchTab(PlansRoute, ::patientTab) },
+                toProgress = { nav.switchTab(ProgressRoute, ::patientTab) },
                 toNotifications = { nav.navigate(NotificationsRoute) { launchSingleTop = true } },
-                toSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                toSettings = { nav.switchTab(SettingsRoute, ::patientTab) },
                 toReport = { nav.navigate(ReportRoute(deps.patient.id)) },
                 back = { nav.popBackStack() },
             )
@@ -176,8 +185,20 @@ private fun PatientApp(
         if (deepLink.target != null) deepLink.handled()
     }
     val appearance by deps.container.appearance.prefsFlow.collectAsStateWithLifecycle()
+    val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalEdgeLine provides appearance.edgeLine) {
-        PatientNavHost(nav, deps, actions, signOut)
+        TabShell(
+            tabs = PATIENT_TABS,
+            selected = patientTab(entry?.destination),
+            onSelect = { key ->
+                when (key) {
+                    TAB_TODAY -> nav.switchTab(PatientHomeRoute, ::patientTab)
+                    TAB_EXERCISES -> actions.toPlans()
+                    TAB_PROGRESS -> actions.toProgress()
+                    TAB_ME -> actions.toSettings()
+                }
+            },
+        ) { modifier -> PatientNavHost(nav, deps, actions, signOut, modifier) }
     }
 }
 
@@ -187,18 +208,21 @@ private fun PatientNavHost(
     deps: PatientDeps,
     actions: PatientNav,
     signOut: () -> Unit,
+    modifier: Modifier,
 ) {
-    NavHost(nav, startDestination = PatientHomeRoute) {
+    NavHost(nav, startDestination = PatientHomeRoute, modifier = modifier) {
         composable<PatientHomeRoute> { PatientHomeScreen(deps, actions) }
         composable<ConnectSensorRoute> { ConnectSensorScreen(deps, onBack = actions.back, onConnected = actions.back) }
         composable<AssessRoute> { entry ->
             AssessScreen(deps, entry.toRoute<AssessRoute>().movement, onBack = actions.back, onConnectSensor = actions.toConnectSensor, onDone = actions.back)
         }
         composable<PlayRoute> { entry -> PlayScreen(deps, entry.toRoute<PlayRoute>().planItemId, onBack = actions.back, onConnectSensor = actions.toConnectSensor) }
-        composable<PlansRoute> { PlansScreen(deps, onBack = actions.back, onPlay = actions.toPlay) }
-        composable<ProgressRoute> { ProgressScreen(deps.repository, deps.patient, physioView = false, onBack = actions.back, onReport = actions.toReport) }
+        composable<PlansRoute> { PlansScreen(deps, onBack = null, onPlay = actions.toPlay, onAssess = actions.toAssess) }
+        composable<ProgressRoute> { ProgressScreen(deps.repository, deps.patient, physioView = false, onBack = null, onReport = actions.toReport) }
         composable<NotificationsRoute> { NotificationsScreen(deps.repository, onBack = actions.back, onOpenPlan = { actions.toPlans() }) }
-        composable<SettingsRoute> { SettingsScreen(deps.container, deps.session, deps.repository, deps.patient, onBack = actions.back, onSignOut = signOut) }
+        composable<SettingsRoute> {
+            SettingsScreen(deps.container, deps.session, deps.repository, deps.patient, onBack = null, onSignOut = signOut, onConnectSensor = actions.toConnectSensor)
+        }
         composable<ReportRoute> { entry -> ReportScreen(deps.repository, entry.toRoute<ReportRoute>().patientId, onBack = actions.back) }
     }
 }
@@ -220,8 +244,8 @@ private fun PhysioApp(
                 toNewPlan = { nav.navigate(NewPlanRoute(it)) },
                 toProgress = { nav.navigate(PatientProgressRoute(it)) },
                 toReport = { nav.navigate(ReportRoute(it)) },
-                toNotifications = { nav.navigate(NotificationsRoute) { launchSingleTop = true } },
-                toSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                toNotifications = { nav.switchTab(NotificationsRoute, ::physioTab) },
+                toSettings = { nav.switchTab(SettingsRoute, ::physioTab) },
                 back = { nav.popBackStack() },
             )
         }
@@ -229,28 +253,123 @@ private fun PhysioApp(
         if (deepLink.target == DEEP_LINK_NOTIFICATIONS || deepLink.target == DEEP_LINK_PLANS) actions.toNotifications()
         if (deepLink.target != null) deepLink.handled()
     }
-    NavHost(nav, startDestination = PhysioHomeRoute) {
-        composable<PhysioHomeRoute> { PhysioHomeScreen(deps, actions) }
-        composable<PatientDetailRoute> { entry -> PatientDetailScreen(deps, entry.toRoute<PatientDetailRoute>().patientId, actions) }
-        composable<ConfirmGradeRoute> { entry -> ConfirmGradeScreen(deps, entry.toRoute<ConfirmGradeRoute>().clientId, onBack = actions.back) }
-        composable<PlanReviewRoute> { entry -> PlanReviewScreen(deps, entry.toRoute<PlanReviewRoute>().planId, onBack = actions.back) }
-        composable<NewPlanRoute> { entry -> NewPlanScreen(deps, entry.toRoute<NewPlanRoute>().patientId, onBack = actions.back) }
-        composable<NewPatientRoute> {
-            NewPatientScreen(deps, onBack = actions.back, onCreated = { id ->
-                nav.popBackStack()
-                actions.toPatient(id)
-            })
+    val unread by remember(deps.repository) { deps.repository.notifications() }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val unreadCount = unread.count { it.readAt == null }
+    val entry by nav.currentBackStackEntryAsState()
+    TabShell(
+        tabs = physioTabs(unreadCount),
+        selected = physioTab(entry?.destination),
+        onSelect = { key ->
+            when (key) {
+                TAB_PATIENTS -> nav.switchTab(PhysioHomeRoute, ::physioTab)
+                TAB_INBOX -> actions.toNotifications()
+                TAB_SETTINGS -> actions.toSettings()
+            }
+        },
+    ) { modifier ->
+        NavHost(nav, startDestination = PhysioHomeRoute, modifier = modifier) {
+            composable<PhysioHomeRoute> { PhysioHomeScreen(deps, actions) }
+            composable<PatientDetailRoute> { entry -> PatientDetailScreen(deps, entry.toRoute<PatientDetailRoute>().patientId, actions) }
+            composable<ConfirmGradeRoute> { entry -> ConfirmGradeScreen(deps, entry.toRoute<ConfirmGradeRoute>().clientId, onBack = actions.back) }
+            composable<PlanReviewRoute> { entry -> PlanReviewScreen(deps, entry.toRoute<PlanReviewRoute>().planId, onBack = actions.back) }
+            composable<NewPlanRoute> { entry -> NewPlanScreen(deps, entry.toRoute<NewPlanRoute>().patientId, onBack = actions.back) }
+            composable<NewPatientRoute> {
+                NewPatientScreen(deps, onBack = actions.back, onCreated = { id ->
+                    nav.popBackStack()
+                    actions.toPatient(id)
+                })
+            }
+            composable<PatientProgressRoute> { entry ->
+                val id = entry.toRoute<PatientProgressRoute>().patientId
+                val patient by deps.repository.patient(id).collectAsStateWithLifecycle(initialValue = null)
+                patient?.let { p: PatientRow -> ProgressScreen(deps.repository, p, physioView = true, onBack = actions.back, onReport = { actions.toReport(id) }) }
+            }
+            composable<ReportRoute> { entry -> ReportScreen(deps.repository, entry.toRoute<ReportRoute>().patientId, onBack = actions.back) }
+            composable<NotificationsRoute> {
+                NotificationsScreen(deps.repository, onBack = null, onOpenPlan = { planId -> actions.toPlanReview(planId) }, title = "Inbox")
+            }
+            composable<SettingsRoute> { SettingsScreen(deps.container, deps.session, deps.repository, null, onBack = null, onSignOut = signOut) }
         }
-        composable<PatientProgressRoute> { entry ->
-            val id = entry.toRoute<PatientProgressRoute>().patientId
-            val patient by deps.repository.patient(id).collectAsStateWithLifecycle(initialValue = null)
-            patient?.let { p: PatientRow -> ProgressScreen(deps.repository, p, physioView = true, onBack = actions.back, onReport = { actions.toReport(id) }) }
-        }
-        composable<ReportRoute> { entry -> ReportScreen(deps.repository, entry.toRoute<ReportRoute>().patientId, onBack = actions.back) }
-        composable<NotificationsRoute> {
-            NotificationsScreen(deps.repository, onBack = actions.back, onOpenPlan = { planId -> actions.toPlanReview(planId) })
-        }
-        composable<SettingsRoute> { SettingsScreen(deps.container, deps.session, deps.repository, null, onBack = actions.back, onSignOut = signOut) }
+    }
+}
+
+const val TAB_TODAY = "today"
+const val TAB_EXERCISES = "exercises"
+const val TAB_PROGRESS = "progress"
+const val TAB_ME = "me"
+const val TAB_PATIENTS = "patients"
+const val TAB_INBOX = "inbox"
+const val TAB_SETTINGS = "settings"
+
+private val PATIENT_TABS =
+    listOf(
+        TabItem(TAB_TODAY, "Today", KinIcons.Today),
+        TabItem(TAB_EXERCISES, "Exercises", KinIcons.Exercises),
+        TabItem(TAB_PROGRESS, "Progress", KinIcons.Progress),
+        TabItem(TAB_ME, "Me", KinIcons.Me),
+    )
+
+private fun physioTabs(unread: Int): List<TabItem> = listOf(
+    TabItem(TAB_PATIENTS, "Patients", KinIcons.Patients),
+    TabItem(TAB_INBOX, "Inbox", KinIcons.Inbox, badge = unread),
+    TabItem(TAB_SETTINGS, "Settings", KinIcons.Settings),
+)
+
+/** The patient's tab whose own page [destination] is; null for a screen opened from a tab. */
+internal fun patientTab(destination: NavDestination?): String? = when {
+    destination == null -> null
+    destination.hasRoute<PatientHomeRoute>() -> TAB_TODAY
+    destination.hasRoute<PlansRoute>() -> TAB_EXERCISES
+    destination.hasRoute<ProgressRoute>() -> TAB_PROGRESS
+    destination.hasRoute<SettingsRoute>() -> TAB_ME
+    else -> null
+}
+
+/** The physiotherapist's tab whose own page [destination] is; null for a screen opened from a tab. */
+internal fun physioTab(destination: NavDestination?): String? = when {
+    destination == null -> null
+    destination.hasRoute<PhysioHomeRoute>() -> TAB_PATIENTS
+    destination.hasRoute<NotificationsRoute>() -> TAB_INBOX
+    destination.hasRoute<SettingsRoute>() -> TAB_SETTINGS
+    else -> null
+}
+
+/**
+ * The bottom tabs (DESIGN.md) around a role's screens. The bar shows on the tabs' own pages only;
+ * a screen opened from a tab (a game, a measurement, a detail) has the whole height and a back
+ * arrow. The bar's height, system navigation bar included, is consumed here.
+ */
+@Composable
+private fun TabShell(
+    tabs: List<TabItem>,
+    selected: String?,
+    onSelect: (String) -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
+    Scaffold(
+        containerColor = Kin.Bg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = { if (selected != null) KinTabBar(tabs, selected, onSelect) },
+    ) { inner -> content(Modifier.padding(inner).consumeWindowInsets(inner)) }
+}
+
+/**
+ * Opens a tab on its own page. Screens opened from a tab (notifications, a plan review, a game)
+ * close first, so a tab's history holds only its page: switching back restores the page's scroll
+ * and choices, never a screen that was left. Links and notifications that lead to a tab use this
+ * too, so they always land on that tab's page. Back from a tab leads to the first.
+ */
+internal fun NavHostController.switchTab(
+    route: Any,
+    tabOf: (NavDestination?) -> String?,
+) {
+    while (tabOf(currentDestination) == null) {
+        if (!popBackStack()) break
+    }
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

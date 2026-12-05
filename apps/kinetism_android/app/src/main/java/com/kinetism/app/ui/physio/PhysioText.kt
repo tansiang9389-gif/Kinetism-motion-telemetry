@@ -57,7 +57,7 @@ fun flagLabel(
     PatientFlag.PLAN_TO_REVIEW -> overview.pendingPlans.size.let { if (it == 1) "Plan to review" else "$it plans to review" }
     PatientFlag.GRADE_DROPPED -> "Grade dropped"
     PatientFlag.GRADES_TO_CONFIRM -> overview.provisional.size.let { if (it == 1) "1 grade to confirm" else "$it grades to confirm" }
-    PatientFlag.INACTIVE -> if (overview.lastActivity == null) "No activity yet" else "Inactive ${overview.idleDays ?: INACTIVE_AFTER_DAYS} d"
+    PatientFlag.INACTIVE -> if (overview.lastActivity == null) "No activity yet" else "Inactive ${overview.idleDays ?: INACTIVE_AFTER_DAYS} days"
     PatientFlag.NOT_LINKED -> "Not linked"
 }
 

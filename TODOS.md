@@ -100,24 +100,13 @@ when the phone setting differs. Deferred in the V2 review (D5).
 **Priority:** P2
 **Depends on:** None
 
+## Completed
+
 ### Bottom tab bars and a new Today screen
 
-**What:** Add the bottom tab bars from `DESIGN.md` (patients: Today, Exercises,
-Progress, Me; physiotherapists: Patients, Inbox, Settings) and restructure Today
-around them.
-
-**Why:** Plans, progress and settings now sit behind cards and top-bar icons;
-tabs make them one tap away, as in Garmin Connect and Apple Fitness.
-
-**Context:** Navigation is two typed NavHosts in
-`apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/KinetismRoot.kt`
-(`PatientNavHost` and the physiotherapist host). Tabs change deep links (the
-notifications route becomes Inbox), the back stack and the demo walkthrough tests
-and screenshots (`DemoWalkthroughTest`, `DemoWalkthroughBlackTest`). Deferred in
-the V2 review (D4) so it gets its own change and tests.
-
-**Effort:** M
-**Priority:** P2
-**Depends on:** None
-
-## Completed
+Done with the final Calm Instrument screens: tab bars for both roles (patients:
+Today, Exercises, Progress, Me; physiotherapists: Patients, Inbox, Settings),
+the new Today, Progress and Patients screens, the three-field game HUD and the
+round result with today's plan arc. Deep links open the Exercises tab, the
+patient's Notifications or the physiotherapist's Inbox. See the decisions log in
+`DESIGN.md`.
