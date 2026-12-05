@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kinetism.ui.theme.Kin
@@ -36,6 +37,8 @@ import com.kinetism.ui.theme.Kin
 data class ChartPoint(
     val x: Double,
     val y: Double,
+    /** Only estimated by the app: drawn as a hollow pencil ring (DESIGN.md, pencil and ink). */
+    val estimate: Boolean = false,
 )
 
 data class Series(
@@ -65,6 +68,7 @@ fun LineChart(
     threshold: Double? = null,
     thresholdLabel: String? = null,
     showLegend: Boolean = series.size > 1,
+    height: Dp = 190.dp,
 ) {
     val measurer = rememberTextMeasurer()
     val palette = Kin.palette
@@ -77,7 +81,7 @@ fun LineChart(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(190.dp)
+                .height(height)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                 .semantics { contentDescription = description },
         ) {
@@ -108,7 +112,7 @@ fun LineChart(
                     drawText(text, topLeft = Offset(right - text.size.width, y - text.size.height - 2.dp.toPx()))
                 }
             }
-            for (s in series) drawSeries(s, ::px, ::py, palette.raised)
+            for (s in series) drawSeries(s, ::px, ::py, palette.raised, palette.pencil)
         }
         if (showLegend) {
             Spacer(Modifier.height(8.dp))
@@ -129,6 +133,7 @@ private fun DrawScope.drawSeries(
     px: (Double) -> Float,
     py: (Double) -> Float,
     hole: Color,
+    pencil: Color,
 ) {
     if (s.points.isEmpty()) return
     val sorted = s.points.sortedBy { it.x }
@@ -139,8 +144,14 @@ private fun DrawScope.drawSeries(
     }
     if (s.showDots) {
         for (p in sorted) {
-            drawCircle(hole, radius = 5.dp.toPx(), center = Offset(px(p.x), py(p.y)))
-            drawCircle(s.color, radius = 3.5.dp.toPx(), center = Offset(px(p.x), py(p.y)))
+            val center = Offset(px(p.x), py(p.y))
+            if (p.estimate) {
+                drawCircle(hole, radius = 6.dp.toPx(), center = center)
+                drawCircle(pencil, radius = 4.5.dp.toPx(), center = center, style = Stroke(width = 2.dp.toPx()))
+            } else {
+                drawCircle(hole, radius = 5.dp.toPx(), center = center)
+                drawCircle(s.color, radius = 3.5.dp.toPx(), center = center)
+            }
         }
     }
 }

@@ -20,9 +20,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.kinetism.app.ui.patient.exerciseLines
+import com.kinetism.app.ui.patient.mmtTestDoneToday
 import com.kinetism.app.ui.patient.patientPlans
+import com.kinetism.app.ui.patient.testResults
+import com.kinetism.app.ui.patient.todayFlow
 import com.kinetism.app.ui.physio.PatientFlags
+import com.kinetism.app.ui.progress.shortDate
 import com.kinetism.data.demo.DemoSeed
+import com.kinetism.domain.clinical.Movement
+import com.kinetism.domain.clinical.Side
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,10 +112,16 @@ open class DemoWalkthroughTest {
         waitForText("Try the demo")
         shot("01-welcome")
         tap("As a patient and caregiver")
-        // Wait for the plan and today's rounds, which arrive after the first frame.
+        // Wait for the plan, today's rounds and today's MMT test, which arrive after the first frame.
+        val today = LocalDate.now(zone)
         val plan = assertNotNull(patientPlans(world.plans.filter { it.patientId == siti.id }, Instant.now()).current)
-        val done = exerciseLines(plan, world.games.filter { it.patientId == siti.id }, LocalDate.now(zone), zone).count { it.doneToday }
-        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("$done of ${plan.items.size} exercises done today").fetchSemanticsNodes().isNotEmpty() }
+        val lines = exerciseLines(plan, world.games.filter { it.patientId == siti.id }, today, zone)
+        val tests = world.assessments.filter { it.patientId == siti.id }
+        val side = siti.affectedSide?.let(Side::fromKey)
+        val flow = todayFlow(mmtTestDoneToday(tests, side, today, zone), lines, massagesDone = emptySet())
+        waitForText("${flow.done} of ${flow.total} done")
+        val latest = assertNotNull(testResults(tests, Movement.SHOULDER_ABDUCTION, side, zone).lastOrNull())
+        waitForText("Shoulder · ${shortDate(latest.day)}")
         waitForSync()
         // No demo banner: the demo looks like the real app; Me says it is the demo and leaves it.
         compose.onNodeWithText("DEMO", substring = true).assertDoesNotExist()

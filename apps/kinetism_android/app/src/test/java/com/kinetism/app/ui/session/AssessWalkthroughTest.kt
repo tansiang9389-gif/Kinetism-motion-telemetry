@@ -46,7 +46,7 @@ class AssessWalkthroughTest {
     fun aMeasurementCalibratesBeforeItMeasures() {
         waitForText("Try the demo")
         compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
-        waitForText("Next: ", substring = true)
+        waitForText("Today's exercise flow")
         // The arm checks live on the Exercises tab.
         compose.onNode(hasText("Exercises") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         waitForText("Shoulder: lift to the side")
@@ -64,7 +64,7 @@ class AssessWalkthroughTest {
         compose.mainClock.advanceTimeBy(1_000)
         waitForText("Step 2 · Calibrate")
         waitForText("Calibrate the sensors")
-        assertTrue(!shown("Step 3 · Measure") && !shown("Record attempt"), "nothing is measured before the calibration")
+        assertTrue(!shown("Step 3 · Live measurement") && !shown("Record attempt"), "nothing is measured before the calibration")
         val dir = File("build/screenshots").apply { mkdirs() }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(dir, "assess-calibrate.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

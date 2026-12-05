@@ -162,10 +162,16 @@ components:
     stroke: 16dp
     doneColor: "{colors.plan}"
     todoColor: "{colors.track}"
-  day-bars:
-    days: 7
-    color: "{colors.range}"
-    missingDay: 4dp stub in "{colors.track}"
+  flow-step:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.tile}"
+    iconTile: 40dp, the state colour on its tint
+    rail: 3dp, "{colors.plan}" between done steps, else "{colors.track}"
+    mark: 22dp, done filled "{colors.plan}" with a tick, next a "{colors.primary}" ring, to do a "{colors.text-faint}" ring
+    next: 2dp "{colors.primary}" outline
+  score-tile:
+    number: "{typography.tile}", ink when confirmed, pencil when estimated
+    change: "{colors.text-muted}" line with an arrow icon
   range-chart:
     lineColor: "{colors.range}"
     lineWidth: 3dp
@@ -228,7 +234,7 @@ components:
 - True-black canvas with graphite tiles (or white tiles on a pale grey canvas); depth from surface steps, never shadows or glows.
 - Big condensed numbers in the colour of what they measure.
 - One teal action per patient screen, as a full-width pill.
-- Things you can count: today's plan is an open horseshoe of segments (never a closed ring), reps and grades are segmented bars, a week is seven bars, and range is one teal line from where you started.
+- Things you can count: the day is a bar of segments over a rail of steps, a round's plan is an open horseshoe of segments (never a closed ring), reps and grades are segmented bars, and range is one teal line from where you started.
 - Pencil and ink: the app's estimates are pencil (grey, dashed, the word "Estimate"); only the physiotherapist's confirmed grades are ink.
 - Calibration comes first: every game and every test starts with the two-pose calibration, and no degree exists before it.
 - Calm: softened hues, nothing flashes, one celebration a day.
@@ -273,7 +279,7 @@ Phones only. Patient screens use a single centred column with 20dp side margins:
 
 **Navigation:** a bottom tab bar, icon and word on every tab. Patients: **Today**, **Exercises**, **Progress**, **Me**. Physiotherapists: **Patients**, **Inbox** (with the unread count) and **Settings**. A tab's page opens with a 32sp title, its context line under it ("Saturday 5 December", "Right arm", "Good morning, Aina") and round actions on the right; screens opened from a tab have a top bar with Back and no tab bar. Changing tabs, also through a link or a notification, always opens that tab's page: screens opened from a tab close, and a tab's page keeps its scroll and choices.
 
-**Today** is the patient's first screen, used with the caregiver: the plan arc with "2/4 exercises done", "Next: PNF D2 Slice" with its reps, mode and "Caregiver needed", one teal action to start it, a text link to the apple warm-up, then "Your arm": the best shoulder lift this week (with seven day bars) and the confirmed strength grade. The sensor, sync and settings live on **Me**; the plan's exercises and the arm checks on **Exercises**; the trends on **Progress**.
+**Today** is the patient's first screen, used with the caregiver, and follows the desktop app's patient day. "Welcome, Siti" over the date; the MMT score of the newest shoulder test (ink once confirmed, pencil while it is an estimate) with "↑ +1 vs last test" under it, beside the shoulder's MMT at each test; then "Today's exercise flow": "2 of 9 done" over a bar of segments, and the steps on a rail. 1. MMT test (the shoulder test, then the elbow test, then the results), then each exercise of the approved plan followed by "Massage the arm", and the day's trophy, locked until every step is done. The next step has the teal outline and opens with one tap; any step can be opened. A text link to the apple warm-up follows. Without an approved plan the flow is the MMT test, with a card that says why. The sensor, sync and settings live on **Me**; the plan's exercises and the single arm checks on **Exercises**; the trends on **Progress**.
 
 **Patients** (physiotherapist): three glance tiles (need attention and plans to review in `attention`, grades to confirm in ink), a search pill, then two groups, "Needs attention" (most urgent first) and "On track". Each row has the initial, the name, the code and arm, the latest confirmed shoulder (S) and elbow (E) grades in ink, and chips that say why; an on-track patient shows on how many of the last seven days they were active.
 
@@ -289,14 +295,17 @@ Tiles 24dp; glance tiles 20dp; inner wells, rows and inputs 14dp; buttons, chips
 
 ## Components
 
-- **Plan arc (Today hero):** an open horseshoe, 290° with the opening at the bottom, one segment per prescribed exercise with 9° gaps. Done segments use `plan`; the rest use `track`. In the middle the count in `hero` type ("2", with "/4" half size and muted) over "exercises done". Open, so it never reads as Apple's closed Activity rings. Screen readers hear "2 of 4 exercises done today". On the round result it is smaller (132dp) and the segment the round completed fills in.
-- **Day bars:** seven bars for the last seven days, oldest first, scaled to the best; a day without a value is a short stub on the track. Under the Shoulder tile's number on Today.
+- **Plan arc (round result):** an open horseshoe, 290° with the opening at the bottom, one segment per prescribed exercise with 9° gaps. Done segments use `plan`; the rest use `track`. In the middle the count in `hero` type ("2", with "/4" half size and muted) over "exercises done". Open, so it never reads as Apple's closed Activity rings. Screen readers hear "2 of 4 exercises done today". 132dp on the round result, where the segment the round completed fills in.
+- **Today's exercise flow:** the count ("2 of 9 done") over a segment bar in `plan`, then one row per step on a rail: a 22dp mark (done: filled `plan` with a tick; next: a `primary` ring; to do: a `text-faint` ring), joined by a 3dp line that turns `plan` between two done steps. Each row is a tile with a 40dp icon tile in its state colour (the clipboard for the MMT test, play for an exercise, the hand for a massage), "3. Massage the arm" over its context line ("1st exercise of the day · 8 reps", "With your caregiver"), a chip (Done, Next, To do) and a chevron. The next row has the 2dp `primary` outline. The rail ends at the trophy tile, locked with "Finish all 9 steps to complete your day" until every step is done.
+- **MMT score tile:** "MMT score" with the strength icon, the newest shoulder test in `tile` type ("3", with "/5" half size and muted): ink when confirmed, pencil with "Estimate · your physio checks it" while it is the app's estimate. Under it a muted change line with its arrow icon ("↑ +1 vs last test", "= Same as last test"), in whole grades against the test before, and the test's day.
+- **Improvement chart:** the shoulder's MMT at each test (the confirmed grade that day, else the best estimate), up to six tests, on a 0–5 scale: a straight `strength` line, confirmed tests as filled dots and estimates as hollow `pencil` rings, captioned "open dots are estimates".
+- **Live MMT (live measurement):** the grade a recorded attempt would get now, judged at the attempt's peak like the desktop's "Step 5 · Live measurement", so lowering the arm never lowers it: the number in `hero` pencil type ("3", with "/5"), its title and meaning ("Fair", "Against gravity"), the dashed grade bar, "Provisional · your physio checks it", the grading rationale and, where the physiotherapist must decide, why. Screen readers hear it each time the grade changes. The angle, peak, typical range, load estimates and the 15 s trace fold away under "Angle details", closed by default.
 - **Range chart:** a teal line with hollow dots, one per day measured, the newest filled; dashed `text-faint` reference lines for where the patient started and, for the shoulder, 90° (level with the shoulder), labelled in a right gutter, with a caption saying so. Week · Month · All above it, Month first because range is checked about weekly. Next to the number, "↑ 34° since you started".
 - **Angle fan:** a goniometer half fan from the shoulder: 0° is the arm down, 90° level with the shoulder, 180° overhead. One line per day of measuring (earlier ones in `text-faint`, the newest bold in `range`), the first one dashed. It stays in the physiotherapist's movement range card.
 - **Metric tile:** an icon and a name in the colour of what it measures, the value in Barlow (`tile`, 52sp) in that colour, a context line in `text-muted`. Tap opens detail.
 - **Grade, ink and pencil:** a confirmed grade is ink: the number in `strength` and a five-segment grade bar filled in `strength`. An estimate is pencil: the number in `pencil` and the bar outlined in dashed `pencil`, worded "Provisional · your physio checks it". +/− modifiers appear in the label only, with a true minus sign (3−). In the physiotherapist's grade picker the chosen grade is solid ink and the others are raised boxes edged with the grade ramp. The ramp (`strength` from light to full, by grade) is a fill and edge colour only, never a text colour: low grades sit too close to the surface to carry a digit.
 - **Section header:** the title first, its context line under it in sentence case and `text-muted`, an optional action at the end.
-- **Calibration step:** comes before every game (in its briefing, "Before you play") and every test (step 2 of a "Set up · Calibrate · Measure" step bar), because the degrees only work after it.
+- **Calibration step:** comes before every game (in its briefing, "Before you play") and every test (step 2 of a "Set up · Calibrate · Live measurement" step bar), because the degrees only work after it.
   - Two poses, one at a time, each held still for about a second: the arm relaxed by the side, then raised straight forward (at least 25°, about 60° ideal). A large side-view pose picture; the forward pose shows its 60° angle as an arc.
   - Progress of the held pose is a straight `calibration-hold-bar`, with "Hold still…" in words; movement restarts it and says so.
   - Until both poses are captured no angle exists: no live degree, peak, trace, angle field or chart, and the game's Start and the test's measuring step stay disabled with the reason in words ("Calibrate first so your hand can drive the game").
@@ -355,13 +364,16 @@ Tiles 24dp; glance tiles 20dp; inner wells, rows and inputs 14dp; buttons, chips
 | Readings (number, unit and raised degree on one baseline) | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/components/Reading.kt` |
 | Tab bar, round buttons, avatar, Week · Month · All | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/components/Navigation.kt` |
 | Icons (2dp strokes, round caps) | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/icons/KinIcons.kt` |
-| Plan arc; grade bar, day bars and range chart | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/charts/` (`PlanArc.kt`, `TileCharts.kt`) |
+| Plan arc; grade bar and range chart | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/charts/` (`PlanArc.kt`, `TileCharts.kt`) |
+| Line chart (estimates as hollow pencil dots) | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/charts/Charts.kt` |
+| Today: the score, the chart and the exercise flow; the massage step | `apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/patient/` (`PatientHomeScreen.kt`, `TodayFlow.kt`, `MassageScreen.kt`) |
+| The MMT test and the live MMT | `apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/session/AssessScreen.kt` |
 | Angle fan | `apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/charts/AngleFan.kt` |
 | Tab shell and both roles' tabs | `apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/KinetismRoot.kt` |
 | Appearance and edge line choice | `apps/kinetism_android/app/src/main/java/com/kinetism/app/settings/AppearanceStore.kt`, the Settings screen |
 | Always-black game, HUD, pause sheet and result | `apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/games/` (`Scene3d.kt`, `GameScreen.kt`) |
 
-Tests keep the rules: `PaletteTest` (contrast, chips, chart and guide lines, the ink ramp, colour-blind ΔE), `AppearanceTest` (the saved choice is applied before the first frame and switches live), `GameRenderTest` (the game and its HUD stay black in White, the HUD bands stay clear at 200% text, the three HUD fields, the result's plan arc, the pain stop), `GradePickerTest` (every grade digit reads on its box in both modes), `EdgeLineTest` (the line keeps its side, also right to left), and the demo walkthroughs, which go through the tabs and render every screen in both modes.
+Tests keep the rules: `PaletteTest` (contrast, chips, chart and guide lines, the ink ramp, colour-blind ΔE), `AppearanceTest` (the saved choice is applied before the first frame and switches live), `GameRenderTest` (the game and its HUD stay black in White, the HUD bands stay clear at 200% text, the three HUD fields, the result's plan arc, the pain stop), `GradePickerTest` (every grade digit reads on its box in both modes), `EdgeLineTest` (the line keeps its side, also right to left), `LiveMeasurementRenderTest` (the live MMT leads, graded at the peak, and the degrees stay folded until asked for), `TodayFlowWalkthroughTest` (a ticked massage moves the day on; the MMT test opens on its set-up), and the demo walkthroughs, which go through the tabs and render every screen in both modes.
 
 ## Decisions Log
 | Date | Decision | Rationale |
@@ -384,3 +396,8 @@ Tests keep the rules: `PaletteTest` (contrast, chips, chart and guide lines, the
 | 2026-12-05 | The shoulder chart's lines are where the patient started and 90°, not a goal; Progress opens on Month; the HUD numbers are 48sp, not 64 | The app stores no physiotherapist goal; range is checked about weekly, so a week often holds one dot; 64sp does not fit the upright HUD bands at large text |
 | 2026-12-05 | A patient with only grades to confirm is "On track"; a dropped grade is orange, not red | Grades to confirm have their own ink count, as in the proposal; red means stop, never a low grade |
 | 2026-12-05 | No demo banner on the screens | The user asked to remove it. The demo still says so on Me (or Settings), where Exit demo is, and on every page of a demo PDF |
+| 2026-12-06 | Today follows the desktop app's patient day: the MMT score with its change since the last test, the shoulder's MMT at each test, and Today's exercise flow (the MMT test, each plan exercise followed by a massage, the trophy) | The user's picture of the flow and "something similar to the windows app but in android form", in the existing type and colours. It replaces Today's plan arc, the shoulder lift in degrees and the day bars; the plan arc stays on the round result |
+| 2026-12-06 | The live measurement leads with the MMT estimate, graded at the attempt's peak as on the desktop's Step 5; the degrees, load and trace fold away under "Angle details" | "Measure and display the MMT rather than the degree". The live grade is what Record saves, so the two never disagree; it stays pencil until the physiotherapist confirms |
+| 2026-12-06 | The MMT test runs the shoulder test, then the elbow test, then the results, as the desktop's START YOUR DAY; without the forearm sensor the elbow test can be skipped | One flow from Today; the Wi-Fi sensor measures the upper arm only |
+| 2026-12-06 | The score is the shoulder's newest test, and its change is in whole grades against the test before, confirmed or estimated | "Use MMT the points to improve"; estimates stay pencil, and the chart's hollow dots mark them |
+| 2026-12-06 | Massage ticks are kept on the phone only | There is no backend table for them yet (TODOS.md); nothing clinical is recorded |

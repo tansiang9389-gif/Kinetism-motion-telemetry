@@ -24,22 +24,42 @@ calibration and game logic is a line-by-line Kotlin port of the desktop's Rust c
 Rendered by the Robolectric walkthrough tests in demo mode (synthetic data), here in
 Black; every screen also comes in White (see [Appearance](#appearance-black-white-or-match-phone)).
 
-Patients have four tabs: **Today** (the day's plan as an open arc, the next exercise with
-one Start button, the apple warm-up, and the arm at a glance: the best shoulder lift this
-week and the confirmed strength grade), **Exercises** (the approved plan and the arm
+Patients have four tabs: **Today**, **Exercises** (the approved plan and the single arm
 checks), **Progress** and **Me** (sensor, sync, appearance, reminders). Physiotherapists
 have **Patients**, **Inbox** and **Settings**.
 
+**Today** follows the desktop app's patient day. At the top is the **MMT score** of the
+newest shoulder test, with how many grades it moved since the test before ("↑ +1 vs last
+test"), and the shoulder's MMT at each test. Below that is **Today's exercise flow**:
+
+1. **MMT test**: the shoulder test, then the elbow test, then the results, as the
+   desktop's START YOUR DAY.
+2. Each exercise of the approved plan, each followed by **Massage the arm** with the
+   caregiver.
+3. A trophy that unlocks when every step is done.
+
+The next step has a teal outline and opens with one tap. A massage is ticked off on this
+phone only; nothing about it is sent to the physiotherapist.
+
+The **live measurement** works like the desktop's "Step 5 · Live measurement" but shows
+the MMT rather than the degree: the grade a recorded attempt would get now, judged at
+the highest point of the attempt. It is drawn in pencil until the physiotherapist
+confirms it. The angle, peak, load estimates and the 15-second trace are folded away
+under **Angle details**.
+
 <table>
   <tr>
-    <td><img src="../../docs/android/patient-home.png" width="200" alt="Today: the plan arc with 1 of 4 exercises done, the next exercise with its Start button, the warm-up link, and the shoulder and strength tiles"></td>
+    <td><img src="../../docs/android/patient-home.png" width="200" alt="Today: Welcome, the MMT score 3 of 5 as an estimate with no change since the last test, the shoulder MMT at each test, and Today's exercise flow with the MMT test done and the next step outlined"></td>
+    <td><img src="../../docs/android/live-measurement.png" width="200" alt="Live measurement of the MMT test: the live MMT estimate 3 of 5, Fair, against gravity, in pencil, with the degrees folded away"></td>
     <td><img src="../../docs/android/patient-exercises.png" width="200" alt="Exercises: the approved plan with each exercise, its caregiver note and Play"></td>
-    <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, then strength in ink with a provisional estimate in pencil"></td>
   </tr>
   <tr>
+    <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, then strength in ink with a provisional estimate in pencil"></td>
     <td><img src="../../docs/android/physio-patients.png" width="200" alt="Patients: three counts, search, and patients grouped into Needs attention and On track"></td>
     <td><img src="../../docs/android/physio-confirm-grade.png" width="200" alt="Physiotherapist confirming a provisional grade drawn in pencil"></td>
-    <td><img src="../../docs/android/patient-assess.png" width="200" alt="Measurement, step 1 of set up, calibrate and measure"></td>
+  </tr>
+  <tr>
+    <td><img src="../../docs/android/patient-assess.png" width="200" alt="A single arm check, step 1 of set up, calibrate and live measurement"></td>
   </tr>
 </table>
 

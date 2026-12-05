@@ -100,6 +100,28 @@ when the phone setting differs. Deferred in the V2 review (D5).
 **Priority:** P2
 **Depends on:** None
 
+### Share Today's massages with the physiotherapist
+
+**What:** Record each "Massage the arm" step of Today's exercise flow in the
+backend, so the physiotherapist sees it with the day's rounds, and let the
+physiotherapist write the massage instructions for a patient.
+
+**Why:** The flow puts a massage after each exercise, but the tick is kept on the
+phone only (`CareLog`) and the instructions are general safety text. The
+physiotherapist cannot see whether massages happen, and a second phone of the same
+patient starts the day without them.
+
+**Context:** `apps/kinetism_android/app/src/main/java/com/kinetism/app/care/CareLog.kt`
+keeps the ticks per patient and day (a week of days, cleared on sign-out);
+`MassageScreen.kt` shows `MASSAGE_STEPS`. Needs a care-activity table with RLS
+(patient writes their own, the assigned physiotherapist reads), pgTAP tests, the
+outbox and Room cache, the desktop app reading it, and a plan field or patient note
+for the physiotherapist's own massage instructions.
+
+**Effort:** M
+**Priority:** P2
+**Depends on:** The user's answer on whether massages should be shared
+
 ## Completed
 
 ### Bottom tab bars and a new Today screen

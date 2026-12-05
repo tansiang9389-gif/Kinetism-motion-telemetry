@@ -2,6 +2,38 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.0.0] - 2026-12-06
+
+### Changed
+
+- **Kinetism for Android** follows the desktop app's patient day:
+  - **Today** opens with "Welcome", the **MMT score** of the newest shoulder test and
+    how many grades it moved since the test before ("↑ +1 vs last test"), and the
+    shoulder's MMT at each test. Below that is **Today's exercise flow**: the MMT
+    test, then each exercise of the approved plan, each followed by **Massage the
+    arm** with the caregiver, and a trophy that unlocks when every step is done. The
+    next step is outlined in teal and opens with one tap.
+  - The **MMT test** runs the shoulder test, then the elbow test, then the results,
+    as the desktop's START YOUR DAY does. Without the forearm sensor the elbow test
+    can be skipped.
+  - The **live measurement** shows the MMT rather than the degree, as the desktop's
+    "Step 5 · Live measurement" does: the grade a recorded attempt would get now,
+    judged at the highest point of the attempt, in pencil until the
+    physiotherapist confirms it. The angle, peak, load estimates and trace are
+    folded away under **Angle details**.
+- In the demo, the patient's newest shoulder test is from earlier today, so the
+  day starts with the MMT test done.
+
+### Removed
+
+- Today's plan arc, the shoulder lift in degrees and the week's day bars; the plan
+  arc stays on the round result.
+
+### Known limits
+
+- Massage ticks are kept on the phone only. The physiotherapist does not see them
+  yet (TODOS.md).
+
 ## [0.3.0.0] - 2026-12-05
 
 ### Changed

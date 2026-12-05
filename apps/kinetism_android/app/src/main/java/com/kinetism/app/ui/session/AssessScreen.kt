@@ -1,6 +1,7 @@
 package com.kinetism.app.ui.session
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -19,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -37,6 +46,7 @@ import com.kinetism.app.ui.common.KScaffold
 import com.kinetism.app.ui.patient.PatientPlans
 import com.kinetism.app.ui.patient.ProposePlanCard
 import com.kinetism.app.ui.patient.canProposePlan
+import com.kinetism.app.ui.patient.gradeMeaning
 import com.kinetism.app.ui.patient.levelUp
 import com.kinetism.app.ui.patient.patientPlans
 import com.kinetism.app.ui.patient.suggestionLevel
@@ -46,6 +56,7 @@ import com.kinetism.data.model.MmtAssessmentRow
 import com.kinetism.data.model.PatientRow
 import com.kinetism.data.repo.KinetismRepository
 import com.kinetism.domain.clinical.Anthropometrics
+import com.kinetism.domain.clinical.MmtResult
 import com.kinetism.domain.clinical.Movement
 import com.kinetism.domain.clinical.PHONE_APP_DEFAULT_ACCEL_G
 import com.kinetism.domain.clinical.Side
@@ -56,6 +67,7 @@ import com.kinetism.sensor.SensorSnapshot
 import com.kinetism.ui.body.ArmFigure
 import com.kinetism.ui.body.CalibrationPose
 import com.kinetism.ui.charts.ChartPoint
+import com.kinetism.ui.charts.GradeBar
 import com.kinetism.ui.charts.LineChart
 import com.kinetism.ui.charts.Series
 import com.kinetism.ui.components.Banner
@@ -66,12 +78,16 @@ import com.kinetism.ui.components.KeyValue
 import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.PrimaryButton
 import com.kinetism.ui.components.QuietButton
+import com.kinetism.ui.components.Reading
 import com.kinetism.ui.components.SecondaryButton
 import com.kinetism.ui.components.SectionHeader
 import com.kinetism.ui.components.StatTile
 import com.kinetism.ui.components.StepBar
+import com.kinetism.ui.components.TileHeader
 import com.kinetism.ui.components.Tone
+import com.kinetism.ui.icons.KinIcons
 import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.KinType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -102,6 +118,30 @@ class AssessSession(
     var discomfort by mutableStateOf(false)
     var leaving = false
 
+    /** Which test is measured: the MMT test runs two, the shoulder then the elbow. */
+    var index by mutableIntStateOf(0)
+
+    /** The degrees behind the live MMT estimate are shown (folded away by default). */
+    var showAngles by mutableStateOf(false)
+
+    /**
+     * The current test is done: on to the next test of [tests], straight into its live
+     * measurement while the calibration holds (desktop `advance_test`), or to the results.
+     */
+    fun finishTest(
+        tests: Int,
+        calibrated: Boolean,
+    ) {
+        showResult = false
+        discomfort = false
+        if (index + 1 < tests) {
+            index += 1
+            stage = if (calibrated) AssessStage.LIVE else AssessStage.CALIBRATE
+        } else {
+            stage = AssessStage.SUMMARY
+        }
+    }
+
     fun showSizes(sizes: Anthropometrics) {
         bicep = formatCm(sizes.bicepCm)
         forearm = formatCm(sizes.forearmCm)
@@ -117,10 +157,12 @@ class AssessSession(
 }
 
 /**
- * Check one movement (`shoulder_abduction` or `elbow_flexion`): set up the arm, calibrate
- * (desktop two-pose flow), measure live and record attempts graded at their peak. Grades are
- * provisional until the physiotherapist confirms them; simulator attempts in a real account
- * are practice only.
+ * Check one movement (`shoulder_abduction` or `elbow_flexion`), or run the MMT test ([MMT_TEST]:
+ * the shoulder test, then the elbow test, as the desktop's "START YOUR DAY"). Set up the arm,
+ * calibrate (desktop two-pose flow), then the live measurement: the MMT estimate graded at the
+ * attempt's peak while the patient moves (desktop "Step 5 · Live measurement"), with the degrees
+ * folded away under it. Grades are provisional until the physiotherapist confirms them;
+ * simulator attempts in a real account are practice only.
  */
 @Composable
 fun AssessScreen(
@@ -130,18 +172,20 @@ fun AssessScreen(
     onConnectSensor: () -> Unit,
     onDone: () -> Unit,
 ) {
-    val move = Movement.fromKey(movement)
-    if (move == null) {
+    val queue = remember(movement) { testQueue(movement) }
+    if (queue.isEmpty()) {
         KScaffold(title = "Check my arm", onBack = onBack) {
             EmptyState("Unknown check", "This measurement is not available in the app.")
         }
         return
     }
+    val testFlow = queue.size > 1
     val patient = deps.patient
     val repository = deps.repository
     val affected = patient.affectedSide?.let(Side::fromKey)
     val saved = savedArm(patient)
     val session = viewModel { AssessSession(affected ?: Side.DEFAULT, saved) }
+    val move = queue[session.index.coerceIn(queue.indices)]
     val arm = rememberLiveArm(deps)
     val live by arm.state.collectAsStateWithLifecycle()
     val sensor by deps.container.sensorHub.snapshot.collectAsStateWithLifecycle()
@@ -221,19 +265,11 @@ fun AssessScreen(
 
     fun record() {
         val state = arm.state.value
-        val measure =
-            AttemptMeasure(
-                movement = move,
-                side = state.side,
-                peakDeg = state.peak(move),
-                peakPose = state.peakPose(move),
-                romDeg = state.rangeOfMotion(move),
-                durationS = arm.attemptDurationSeconds(),
-                arm = sizes,
-            )
+        val measure = state.attempt(move, sizes, arm.attemptDurationSeconds())
         val result = gradeAttempt(measure)
         val practice = practiceOnly(state.simulated, deps.isDemo)
-        val attempt = SessionAttempt(session.attempts.size + 1, UUID.randomUUID().toString(), measure, result, practice)
+        val number = session.attempts.count { it.measure.movement == move } + 1
+        val attempt = SessionAttempt(number, UUID.randomUUID().toString(), measure, result, practice)
         session.attempts.add(attempt)
         session.showResult = true
         arm.resetPeaks()
@@ -263,20 +299,39 @@ fun AssessScreen(
         }
     }
 
+    /** This test is done: the next test of the MMT test, or the results. */
+    fun finishTest() {
+        session.finishTest(queue.size, live.isCalibrated)
+        arm.resetPeaks()
+    }
+
+    val nextTest = queue.getOrNull(session.index + 1)
+    val finishLabel =
+        when {
+            nextTest != null -> "Next: ${testName(nextTest)}"
+            testFlow -> "See my results"
+            else -> "Finish"
+        }
     val stageLabel =
         when (session.stage) {
             AssessStage.SETUP -> "set up"
             AssessStage.CALIBRATE -> "calibrate"
-            AssessStage.LIVE -> "measure"
-            AssessStage.SUMMARY -> "summary"
+            AssessStage.LIVE -> "live measurement"
+            AssessStage.SUMMARY -> if (testFlow) "results" else "summary"
         }
-    KScaffold(title = move.label, subtitle = "${session.side.label} arm · $stageLabel", onBack = { back() }) {
+    val subtitle =
+        if (testFlow && session.stage != AssessStage.SUMMARY) {
+            "Test ${session.index + 1} of ${queue.size}: ${testName(move)} · ${session.side.label.lowercase()} arm"
+        } else {
+            "${session.side.label} arm · $stageLabel"
+        }
+    KScaffold(title = if (testFlow) "MMT test" else move.label, subtitle = subtitle, onBack = { back() }) {
         if (session.stage != AssessStage.SETUP) {
             session.sizeNotice?.let { Banner(it, tone = Tone.WARN, actionLabel = "OK", onAction = { session.sizeNotice = null }) }
         }
         if (session.stage != AssessStage.SUMMARY) {
             StepBar(
-                listOf("Set up", "Calibrate", "Measure"),
+                listOf("Set up", "Calibrate", "Live measurement"),
                 current =
                 when (session.stage) {
                     AssessStage.SETUP -> 0
@@ -288,7 +343,9 @@ fun AssessScreen(
         when (session.stage) {
             AssessStage.SETUP -> {
                 SetupStage(
-                    move = move,
+                    heading = if (testFlow) "MMT test" else move.label,
+                    about = if (testFlow) "Test 1: lift your arm to the side. Test 2: bend your elbow. Then your results." else movementSubtitle(move),
+                    forearmMovement = if (Movement.ELBOW_FLEXION in queue) Movement.ELBOW_FLEXION else move,
                     session = session,
                     affected = affected,
                     saved = saved,
@@ -313,15 +370,18 @@ fun AssessScreen(
                     sizes = sizes,
                     isDemo = deps.isDemo,
                     outbox = outbox,
+                    finishLabel = finishLabel,
                     onRecord = ::record,
-                    onFinish = { session.stage = AssessStage.SUMMARY },
+                    onFinish = ::finishTest,
+                    onSkip = if (testFlow) ::finishTest else null,
                     onConnectSensor = onConnectSensor,
                 )
             }
 
             AssessStage.SUMMARY -> {
                 SummaryStage(
-                    move = move,
+                    movements = queue,
+                    title = if (testFlow) "MMT results" else "Session summary",
                     side = session.side,
                     affected = affected,
                     attempts = session.attempts,
@@ -332,6 +392,7 @@ fun AssessScreen(
                     onDone = { leave(done = true) },
                     onMeasureAgain = {
                         session.showResult = false
+                        session.index = 0
                         arm.resetPeaks()
                         session.stage = if (live.isCalibrated) AssessStage.LIVE else AssessStage.CALIBRATE
                     },
@@ -344,7 +405,9 @@ fun AssessScreen(
 
 @Composable
 private fun SetupStage(
-    move: Movement,
+    heading: String,
+    about: String,
+    forearmMovement: Movement,
     session: AssessSession,
     affected: Side?,
     saved: Anthropometrics?,
@@ -355,9 +418,9 @@ private fun SetupStage(
     onContinue: () -> Unit,
 ) {
     KCard {
-        SectionHeader(move.label, eyebrow = "Step 1 · Set up")
+        SectionHeader(heading, eyebrow = "Step 1 · Set up")
         Spacer(Modifier.height(4.dp))
-        Text(movementSubtitle(move), style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
+        Text(about, style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
         Spacer(Modifier.height(12.dp))
         Text("Arm being measured", style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -424,7 +487,7 @@ private fun SetupStage(
             }
         },
     )
-    forearmProblem(move, sensor.source, sensor.stats.packets > 0 && !sensor.stats.forearmPresent)?.let { Banner(it, tone = Tone.WARN) }
+    forearmProblem(forearmMovement, sensor.source, sensor.stats.packets > 0 && !sensor.stats.forearmPresent)?.let { Banner(it, tone = Tone.WARN) }
     Text(
         "Sensor placement: the upper-arm sensor on the outside of the upper arm, the forearm sensor on the back of the forearm near the wrist. Sit upright.",
         style = MaterialTheme.typography.bodySmall,
@@ -570,7 +633,7 @@ private fun SimulatorBanner(isDemo: Boolean) {
 }
 
 @Composable
-private fun LiveStage(
+internal fun LiveStage(
     move: Movement,
     live: LiveArmState,
     session: AssessSession,
@@ -578,13 +641,16 @@ private fun LiveStage(
     sizes: Anthropometrics,
     isDemo: Boolean,
     outbox: List<OutboxItem>,
+    finishLabel: String,
     onRecord: () -> Unit,
     onFinish: () -> Unit,
+    onSkip: (() -> Unit)?,
     onConnectSensor: () -> Unit,
 ) {
     val practice = practiceOnly(live.simulated, isDemo)
+    val attempts = session.attempts.filter { it.measure.movement == move }
     KCard {
-        SectionHeader("${move.label} · ${live.side.label} arm", eyebrow = "Step 3 · Measure")
+        SectionHeader("${move.label} · ${live.side.label} arm", eyebrow = "Step 3 · Live measurement")
         Spacer(Modifier.height(4.dp))
         Text(movementInstructions(move), style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
         QuietButton("Recalibrate", { arm.recalibrate() })
@@ -610,9 +676,10 @@ private fun LiveStage(
             },
             tone = Tone.WARN,
         )
+        if (onSkip != null && attempts.isEmpty()) SecondaryButton("Skip the elbow test", onSkip, Modifier.fillMaxWidth())
     }
 
-    val last = session.attempts.lastOrNull()
+    val last = attempts.lastOrNull()
     when {
         session.discomfort -> {
             Banner(
@@ -632,6 +699,7 @@ private fun LiveStage(
             ResultCard(
                 attempt = last,
                 outbox = outbox,
+                finishLabel = finishLabel,
                 onAgain = {
                     session.showResult = false
                     arm.resetPeaks()
@@ -642,12 +710,13 @@ private fun LiveStage(
 
         else -> {
             MeasurePanel(move, live, arm, sizes, practice, session, onRecord)
+            AngleDetails(move, live, sizes, session.showAngles) { session.showAngles = !session.showAngles }
         }
     }
 
-    if (session.attempts.isNotEmpty()) AttemptList(session.attempts, outbox)
+    if (attempts.isNotEmpty()) AttemptList(attempts, outbox)
     if (live.simulated) SimulatorControls(arm, live.sim)
-    if (session.attempts.isNotEmpty() && !session.showResult) SecondaryButton("Finish", onFinish, Modifier.fillMaxWidth())
+    if (attempts.isNotEmpty() && !session.showResult) SecondaryButton(finishLabel, onFinish, Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -660,43 +729,27 @@ private fun MeasurePanel(
     session: AssessSession,
     onRecord: () -> Unit,
 ) {
-    val current = live.current(move)
-    val peak = live.peak(move)
-    val canRecord = live.hasLiveData && current != null && !(move == Movement.ELBOW_FLEXION && live.forearmMissing)
+    val canRecord = live.hasLiveData && live.current(move) != null && !(move == Movement.ELBOW_FLEXION && live.forearmMissing)
+    val attempt = live.attempt(move, sizes)
+    val estimate = remember(attempt) { gradeAttempt(attempt) }
     KCard {
+        LiveGrade(estimate)
         val pose = live.pose
+        if (move == Movement.SHOULDER_ABDUCTION) {
+            for (warning in postureWarnings(pose)) {
+                Spacer(Modifier.height(6.dp))
+                Banner(warning, tone = Tone.WARN)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         ArmFigure(
             side = live.side,
             elbow = pose?.elbow,
             hand = pose?.hand,
             elevationDeg = pose?.elevationDeg,
-            height = 240.dp,
-            showArc = move == Movement.SHOULDER_ABDUCTION,
+            height = 200.dp,
+            showArc = false,
         )
-        Spacer(Modifier.height(12.dp))
-        TileRow(
-            first = { StatTile("Now", current?.let { fmt1(it) } ?: "--", it, unit = "°", accent = Kin.Accent) },
-            second = { StatTile("Attempt peak", fmt1(peak), it, unit = "°") },
-        )
-        Spacer(Modifier.height(6.dp))
-        Text("Typical range 0–${move.normalRangeDeg.toInt()}°", style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
-        Spacer(Modifier.height(8.dp))
-        val angle = current ?: 0.0
-        if (move == Movement.SHOULDER_ABDUCTION) {
-            KeyValue("Arm load (estimate)", String.format(Locale.ROOT, "%.1f N", sizes.shoulderLoadNewtons(angle)))
-            KeyValue("Shoulder torque (estimate)", String.format(Locale.ROOT, "%.1f N·m", sizes.shoulderTorqueNm(angle)))
-            for (warning in postureWarnings(pose)) {
-                Spacer(Modifier.height(6.dp))
-                Banner(warning, tone = Tone.WARN)
-            }
-        } else {
-            KeyValue(
-                "Force, phone model (estimate)",
-                String.format(Locale.ROOT, "%.1f N", sizes.elbowForceNewtons(angle, PHONE_APP_DEFAULT_ACCEL_G)),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        AngleTrace(move, live)
         Spacer(Modifier.height(12.dp))
         PrimaryButton("Record attempt", onRecord, enabled = canRecord)
         if (!live.hasLiveData) {
@@ -706,7 +759,7 @@ private fun MeasurePanel(
             Text("Simulator: practice only, not saved", style = MaterialTheme.typography.bodyMedium, color = Kin.Warn)
         }
         Spacer(Modifier.height(8.dp))
-        SecondaryButton("Reset peak", { arm.resetPeaks() }, Modifier.fillMaxWidth())
+        SecondaryButton("Start again", { arm.resetPeaks() }, Modifier.fillMaxWidth())
         QuietButton(
             "I feel discomfort: stop",
             {
@@ -715,6 +768,90 @@ private fun MeasurePanel(
             },
             color = Kin.Warn,
         )
+    }
+}
+
+/**
+ * The live MMT estimate (desktop "Step 5 · Live measurement", its MMT suggestion): the grade a
+ * recorded attempt would get now, judged at the attempt's peak, so lowering the arm never lowers
+ * it. In pencil, as every estimate; a screen reader hears it each time the grade changes.
+ */
+@Composable
+private fun LiveGrade(result: MmtResult) {
+    val grade = result.grade
+    val spoken = "Live MMT estimate: grade $grade of 5, ${gradeMeaning(grade)}. An estimate: your physiotherapist checks it."
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = spoken
+            liveRegion = LiveRegionMode.Polite
+        },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TileHeader("Live MMT", KinIcons.Strength, Kin.Pencil, Modifier.weight(1f))
+            Pill("Estimate", tone = Tone.PENCIL)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Reading("$grade", "/5", KinType.hero, Kin.Pencil, unitColor = Kin.Muted)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(result.title, style = MaterialTheme.typography.titleLarge)
+                Text(gradeMeaning(grade), style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        GradeBar(grade, provisional = true)
+        Spacer(Modifier.height(6.dp))
+        Text("Provisional · your physio checks it", style = MaterialTheme.typography.bodySmall, color = Kin.Pencil)
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(result.rationale, style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
+    physioNote(result)?.let {
+        Spacer(Modifier.height(8.dp))
+        Banner(it, tone = Tone.INFO)
+    }
+}
+
+/** The degrees behind the estimate, folded away by default: the live angle, the attempt's peak, the load and the trace. */
+@Composable
+private fun AngleDetails(
+    move: Movement,
+    live: LiveArmState,
+    sizes: Anthropometrics,
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
+    KCard {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onToggle),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TileHeader("Angle details", KinIcons.Angle, Kin.Accent, Modifier.weight(1f))
+            Text(if (open) "Hide" else "Show", style = MaterialTheme.typography.labelLarge, color = Kin.Accent, modifier = Modifier.padding(start = 8.dp))
+        }
+        if (open) {
+            val current = live.current(move)
+            Spacer(Modifier.height(8.dp))
+            TileRow(
+                first = { StatTile("Now", current?.let { fmt1(it) } ?: "--", it, unit = "°", accent = Kin.Accent) },
+                second = { StatTile("Attempt peak", fmt1(live.peak(move)), it, unit = "°") },
+            )
+            Spacer(Modifier.height(6.dp))
+            Text("Typical range 0–${move.normalRangeDeg.toInt()}°", style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
+            Spacer(Modifier.height(8.dp))
+            val angle = current ?: 0.0
+            if (move == Movement.SHOULDER_ABDUCTION) {
+                KeyValue("Arm load (estimate)", String.format(Locale.ROOT, "%.1f N", sizes.shoulderLoadNewtons(angle)))
+                KeyValue("Shoulder torque (estimate)", String.format(Locale.ROOT, "%.1f N·m", sizes.shoulderTorqueNm(angle)))
+            } else {
+                KeyValue(
+                    "Force, phone model (estimate)",
+                    String.format(Locale.ROOT, "%.1f N", sizes.elbowForceNewtons(angle, PHONE_APP_DEFAULT_ACCEL_G)),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            AngleTrace(move, live)
+        }
     }
 }
 
@@ -765,6 +902,7 @@ private fun AngleTrace(
 private fun ResultCard(
     attempt: SessionAttempt,
     outbox: List<OutboxItem>,
+    finishLabel: String,
     onAgain: () -> Unit,
     onFinish: () -> Unit,
 ) {
@@ -799,7 +937,7 @@ private fun ResultCard(
         Spacer(Modifier.height(12.dp))
         PrimaryButton("Record again", onAgain)
         Spacer(Modifier.height(8.dp))
-        SecondaryButton("Finish", onFinish, Modifier.fillMaxWidth())
+        SecondaryButton(finishLabel, onFinish, Modifier.fillMaxWidth())
     }
 }
 
@@ -827,7 +965,7 @@ private fun AttemptList(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Attempt ${attempt.number} · peak ${degrees(attempt.measure.peakDeg)} · provisional grade ${attempt.result.grade}",
+                        "Attempt ${attempt.number} · estimate grade ${attempt.result.grade} · peak ${degrees(attempt.measure.peakDeg)}",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     SaveLine(attempt, outbox)
@@ -837,9 +975,15 @@ private fun AttemptList(
     }
 }
 
+/**
+ * The end of a check: one card per test with its best estimate and any level up (desktop
+ * `results.rs`: the confirmed grade, the estimate and the range are never merged), then the
+ * plan suggestion.
+ */
 @Composable
 private fun SummaryStage(
-    move: Movement,
+    movements: List<Movement>,
+    title: String,
     side: Side,
     affected: Side?,
     attempts: List<SessionAttempt>,
@@ -852,38 +996,45 @@ private fun SummaryStage(
 ) {
     val recorded = attempts.count { !it.practice && it.saveError == null }
     val practice = attempts.count { it.practice }
-    val best = bestProvisional(attempts)
-    KCard {
-        SectionHeader("Session summary", eyebrow = "${move.label} · ${side.label} arm")
-        Spacer(Modifier.height(8.dp))
-        KeyValue("Attempts recorded", recorded.toString())
-        if (practice > 0) KeyValue("Simulator practice (not saved)", practice.toString())
-        if (best != null) {
+    SectionHeader(title, eyebrow = "${side.label} arm")
+    var anyLevelUp = false
+    for (move in movements) {
+        val own = attempts.filter { it.measure.movement == move }
+        val saved = own.count { !it.practice && it.saveError == null }
+        val best = bestProvisional(own)
+        val up = levelUp(assessments, move, side)
+        anyLevelUp = anyLevelUp || up != null
+        KCard(highlight = up != null) {
+            SectionHeader(move.label, eyebrow = if (saved == 1) "1 attempt recorded" else "$saved attempts recorded")
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GradeBadge(best, provisional = true, size = 52)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Best provisional grade", style = MaterialTheme.typography.labelMedium, color = Kin.Muted)
-                    Text("Grade $best / 5 (${mmtTitle(best)})", style = MaterialTheme.typography.titleMedium)
+            if (best != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GradeBadge(best, provisional = true, size = 52)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Best estimate", style = MaterialTheme.typography.labelMedium, color = Kin.Muted)
+                        Text("Grade $best / 5 (${mmtTitle(best)})", style = MaterialTheme.typography.titleMedium)
+                        Text("Provisional · your physio checks it", style = MaterialTheme.typography.bodySmall, color = Kin.Pencil)
+                    }
                 }
+            } else {
+                Text("Not tested this time.", style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
+            }
+            if (up != null) {
+                Spacer(Modifier.height(10.dp))
+                Pill("LEVEL UP!", tone = Tone.GOOD)
+                Spacer(Modifier.height(6.dp))
+                Text("Confirmed grade rose from ${up.from} to ${up.to}.", style = MaterialTheme.typography.titleMedium)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "A grade counts once your physiotherapist confirms it. The automatic estimate is provisional.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Kin.Faint,
-        )
     }
-    val up = levelUp(assessments, move, side)
-    if (up != null) {
-        KCard(highlight = true) {
-            Pill("LEVEL UP!", tone = Tone.GOOD)
-            Spacer(Modifier.height(6.dp))
-            Text("Confirmed grade rose from ${up.from} to ${up.to}.", style = MaterialTheme.typography.titleMedium)
-        }
-    } else {
+    if (practice > 0) KeyValue("Simulator practice (not saved)", practice.toString())
+    Text(
+        "A grade counts once your physiotherapist confirms it. The automatic estimate is provisional.",
+        style = MaterialTheme.typography.bodySmall,
+        color = Kin.Faint,
+    )
+    if (!anyLevelUp) {
         Text(
             "No confirmed improvement yet. Keep going; your physiotherapist decides when you level up.",
             style = MaterialTheme.typography.bodyMedium,

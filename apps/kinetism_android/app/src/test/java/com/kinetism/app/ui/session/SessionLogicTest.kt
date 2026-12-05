@@ -267,4 +267,31 @@ class SessionLogicTest {
         )
         assertTrue(udpHostHint(emptyList(), 4210).contains("same Wi-Fi network"))
     }
+
+    @Test
+    fun theMmtTestIsTheShoulderTestThenTheElbowTest() {
+        assertEquals(listOf(Movement.SHOULDER_ABDUCTION, Movement.ELBOW_FLEXION), testQueue(MMT_TEST))
+        assertEquals(listOf(Movement.ELBOW_FLEXION), testQueue(Movement.ELBOW_FLEXION.key), "one check measures its movement")
+        assertTrue(testQueue("not_a_check").isEmpty())
+    }
+
+    @Test
+    fun finishingATestOpensTheNextTestThenTheResults() {
+        val session = AssessSession(Side.RIGHT, null)
+        session.stage = AssessStage.LIVE
+        session.showResult = true
+        session.finishTest(tests = 2, calibrated = true)
+        assertEquals(1, session.index)
+        assertEquals(AssessStage.LIVE, session.stage, "still calibrated: straight into the elbow test, as on the desktop")
+        assertFalse(session.showResult)
+        session.finishTest(tests = 2, calibrated = true)
+        assertEquals(AssessStage.SUMMARY, session.stage, "after the last test, the results")
+
+        val lost = AssessSession(Side.RIGHT, null)
+        lost.finishTest(tests = 2, calibrated = false)
+        assertEquals(AssessStage.CALIBRATE, lost.stage, "no degrees without a calibration: it comes first again")
+        val single = AssessSession(Side.RIGHT, null)
+        single.finishTest(tests = 1, calibrated = true)
+        assertEquals(AssessStage.SUMMARY, single.stage)
+    }
 }

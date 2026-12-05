@@ -14,7 +14,7 @@ data object PatientHomeRoute
 @Serializable
 data object ConnectSensorRoute
 
-/** Calibrate (if needed) then measure [movement] (`shoulder_abduction` / `elbow_flexion`). */
+/** Calibrate (if needed) then measure [movement] (`shoulder_abduction` / `elbow_flexion`), or run the MMT test (`mmt_test`: both). */
 @Serializable
 data class AssessRoute(
     val movement: String,
@@ -24,6 +24,12 @@ data class AssessRoute(
 @Serializable
 data class PlayRoute(
     val planItemId: String,
+)
+
+/** Today's [massage]th massage of the arm (1 = after the first exercise). */
+@Serializable
+data class MassageRoute(
+    val massage: Int,
 )
 
 @Serializable

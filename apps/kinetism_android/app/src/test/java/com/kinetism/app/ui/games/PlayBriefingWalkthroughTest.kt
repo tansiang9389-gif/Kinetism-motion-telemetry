@@ -41,12 +41,12 @@ class PlayBriefingWalkthroughTest {
     fun theDemoPatientOpensAnApprovedExercise() {
         waitForText("Try the demo")
         compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
-        // Today's one teal action starts the next exercise of the plan ("Start PNF D2 …").
-        waitForText("Next: ", substring = true)
-        compose.onAllNodesWithText("Start ", substring = true).onFirst().performScrollTo()
+        // Today's flow opens the plan's exercises: the first is PNF D1, step 2 after the MMT test.
+        waitForText("2. PNF D1 Slice")
+        compose.onAllNodesWithText("2. PNF D1 Slice").onFirst().performScrollTo()
         // The play screen runs a per-frame loop: drive the clock by hand from here on.
         compose.mainClock.autoAdvance = false
-        compose.onAllNodesWithText("Start ", substring = true).onFirst().performClick()
+        compose.onAllNodesWithText("2. PNF D1 Slice").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
         waitForText("From your approved plan")
         waitForText("Stop if it hurts", substring = true)
@@ -72,7 +72,7 @@ class PlayBriefingWalkthroughTest {
         waitForText("Try the demo")
         compose.onAllNodesWithText("As a patient and caregiver").onFirst().performScrollTo().performClick()
         // Wait for the plan above the warm-up link, so the link no longer moves while it is tapped.
-        waitForText("Next: ", substring = true)
+        waitForText("2. PNF D1 Slice")
         waitForText("Warm up first: draw the apple")
         compose.onAllNodesWithText("Warm up first: draw the apple").onFirst().performScrollTo()
         compose.mainClock.autoAdvance = false
