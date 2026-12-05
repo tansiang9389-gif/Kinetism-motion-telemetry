@@ -11,6 +11,7 @@ import com.kinetism.domain.math.toRadians
 import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -27,7 +28,9 @@ private const val NEAR_PLANE = 0.05
 /**
  * [OrbitCamera.project] for a whole frame: the camera basis is computed once by [setup], then
  * every [project] writes its result into [x], [y] (pixels, viewport origin top left), [scale]
- * (pixels per arm length at that depth) and [depth], allocating nothing.
+ * (pixels per arm length at that depth) and [depth], allocating nothing. The field of view spans
+ * the shorter side of the screen (the domain camera's `viewportHeight`), so an upright phone
+ * shows as much of the body across as a sideways one shows up and down.
  */
 class Projector {
     var eyeX: Double = 0.0
@@ -95,7 +98,7 @@ class Projector {
         fy = basis.forward.y
         fz = basis.forward.z
         cameraDistance = camera.distance
-        focal = (height * 0.5) / tan(camera.fovDeg.toRadians() * 0.5)
+        focal = (min(width, height) * 0.5) / tan(camera.fovDeg.toRadians() * 0.5)
         centerX = width / 2f
         centerY = height / 2f
         val light = (basis.up.scale(0.7) - basis.right.scale(0.45) - basis.forward.scale(0.6)).normalized() ?: Vec3.Z

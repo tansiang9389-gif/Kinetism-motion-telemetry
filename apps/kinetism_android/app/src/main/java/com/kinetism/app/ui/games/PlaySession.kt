@@ -53,7 +53,7 @@ import com.kinetism.domain.game.pnf3d.PnfEvent as Pnf3dEvent
 
 enum class PlayStage { BRIEFING, PLAYING }
 
-/** Camera presets of the game view (desktop `view_controls`), framed a little closer for a phone held sideways. */
+/** Camera presets of the game view (desktop `view_controls`), framed a little closer for a phone screen. */
 enum class CameraView(
     val label: String,
 ) {
@@ -178,7 +178,7 @@ private const val WHITE = 0xFFFFFFFF.toInt()
 private const val ACCENT = 0xFF57DBC4.toInt()
 
 /**
- * One visit of the play screen (survives the switch to landscape): the round, its per-frame
+ * One visit of the play screen (survives configuration changes): the round, its per-frame
  * update from the live arm (desktop `update_game_3d` / `update_game_reach`), voice, effects, the
  * HUD state and the result with its save.
  */
@@ -215,7 +215,7 @@ class PlaySession(
 
     var env: PlayEnv? = null
 
-    /** The activity's orientation before the game forced landscape (restored on leaving). */
+    /** The activity's orientation before the game locked it upright (restored on leaving). */
     var originalOrientation: Int? = null
 
     val camera: OrbitCamera = OrbitCamera()

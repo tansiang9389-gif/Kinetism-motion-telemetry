@@ -79,6 +79,21 @@ class SceneMathTest {
     }
 
     @Test
+    fun anUprightPhoneShowsTheSceneAtTheSameScaleAsASidewaysOne() {
+        val camera = CameraView.STANDARD.camera(Side.RIGHT)
+        val sideways = Projector().apply { setup(camera, 1600f, 720f) }
+        val upright = Projector().apply { setup(camera, 720f, 1600f) }
+        for (p in listOf(Vec3(0.3, 0.6, 0.2), Vec3(-0.4, 1.1, -0.3), Vec3(0.5, -0.2, 0.0))) {
+            assertTrue(sideways.project(p))
+            val sx = sideways.x - 800f
+            val sy = sideways.y - 360f
+            assertTrue(upright.project(p))
+            // Turning the phone moves the centre, never the scale: the field of view spans the shorter side.
+            assertTrue(abs(upright.x - 360f - sx) < 0.05f && abs(upright.y - 800f - sy) < 0.05f, "$p")
+        }
+    }
+
+    @Test
     fun aFingerPicksThePointUnderItAtTheDepthOfTheGoal() {
         val projector = Projector()
         projector.setup(CameraView.STANDARD.camera(Side.RIGHT), 1600f, 720f)

@@ -14,10 +14,10 @@ All notable changes to this project are documented in this file.
     abduction and elbow flexion, and get a provisional MMT estimate graded at the
     peak of the attempt. Their physiotherapist confirms the final grade.
   - The exercises of the approved plan are played as 3D games (PNF D1/D2 fruit
-    slicing and the reach games) with voice encouragement, prescribed reps and the
-    caregiver's instructions, after an optional draw-the-apple warm-up. Only rounds
-    against a currently approved plan item are saved; warm-ups and simulator rounds
-    are practice.
+    slicing and the reach games), full screen with the phone held upright, with
+    voice encouragement, prescribed reps and the caregiver's instructions, after an
+    optional draw-the-apple warm-up. Only rounds against a currently approved plan
+    item are saved; warm-ups and simulator rounds are practice.
   - Physiotherapists see their patients with flags (plan to review, grades to
     confirm, inactivity, grade drops, not linked), confirm or override grades,
     approve plans with a validity period, register patients, create single-use

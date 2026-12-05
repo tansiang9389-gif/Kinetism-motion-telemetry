@@ -73,7 +73,7 @@ import kotlin.math.roundToInt
 
 /**
  * Play one exercise of the approved plan (or the [WARMUP_APPLE_ID] warm-up): the exercise and
- * its safety notes, the sensor and a calibration step, then the 3D game in landscape with voice
+ * its safety notes, the sensor and a calibration step, then the 3D game, upright, with voice
  * encouragement, and the result. Plan rounds with real sensors (or anything in the demo) are
  * saved; the simulator in a real account and the warm-up are practice only.
  */
@@ -273,7 +273,7 @@ private fun Briefing(
         icon = Icons.Filled.PlayArrow,
     )
     Text(
-        reason ?: "The game turns the screen sideways. Pause, skip or exit at any time.",
+        reason ?: "The game fills the screen, upright. Pause, skip or exit at any time.",
         style = MaterialTheme.typography.bodySmall,
         color = if (reason != null) Kin.Warn else Kin.Muted,
     )

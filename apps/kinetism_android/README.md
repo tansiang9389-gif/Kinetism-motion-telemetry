@@ -36,8 +36,13 @@ Rendered by the Robolectric walkthrough tests in demo mode (synthetic data).
   </tr>
 </table>
 
-<img src="../../docs/android/game-pnf-d1.png" width="400" alt="PNF D1 fruit-slicing game in 3D"> <img src="../../docs/android/game-warmup-apple.png" width="400" alt="Draw-the-apple warm-up">
-<img src="../../docs/android/game-result.png" width="400" alt="Round result with stars and streak">
+<table>
+  <tr>
+    <td><img src="../../docs/android/game-pnf-d2.png" width="200" alt="PNF D2 fruit-slicing game in 3D, played upright"></td>
+    <td><img src="../../docs/android/game-warmup-apple.png" width="200" alt="Draw-the-apple warm-up"></td>
+    <td><img src="../../docs/android/game-result.png" width="200" alt="Round result with stars and streak"></td>
+  </tr>
+</table>
 
 ## Try it without hardware or a server
 
@@ -99,9 +104,10 @@ calibration, as on the desktop.
 
 Each exercise of the approved, unexpired plan opens a briefing (what to do, the
 assistance level, the caregiver's instructions, the safety note, the sensor and a
-calibration step), then the game: full screen in landscape, the 3D arm in a mirror
-view, voice encouragement through Android text-to-speech (switchable in Settings),
-stars, streaks and a result card.
+calibration step), then the game: full screen and upright (portrait), the 3D arm in a
+mirror view with the score at the top and the controls at the bottom, voice
+encouragement through Android text-to-speech (switchable in Settings), stars, streaks
+and a result card.
 
 | Level | Plan exercises |
 | --- | --- |
@@ -184,8 +190,8 @@ $env:KINETISM_IT_KEY = "<anon key from: npx supabase status>"
   the Wi-Fi `KIN1` board and the simulator cover demos.
 * Voice encouragement needs a text-to-speech engine (Google's is preinstalled on most
   phones); without one the games run silently.
-* Android 16 and later ignore the landscape request on tablets; the games still work
-  in portrait there.
+* Android 16 and later ignore the portrait request on large screens (tablets, unfolded
+  foldables); held sideways there, the game keeps the score and controls at the sides.
 * Password reset and resend-confirmation are not built (an administrator resets
   passwords in the Supabase dashboard).
 * Billing and referral codes, messaging, AI coaching and iOS are out of scope.

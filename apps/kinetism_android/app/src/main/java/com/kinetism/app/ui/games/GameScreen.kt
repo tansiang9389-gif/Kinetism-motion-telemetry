@@ -10,7 +10,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -74,7 +77,7 @@ private val SCRIM = Color(0xFF0B141A)
 private val TEXT_SHADOW = Shadow(Color.Black.copy(alpha = 0.7f), Offset(2f, 2f), 4f)
 
 /**
- * The playing screen: landscape, screen kept on, system bars hidden, the 3D scene full screen
+ * The playing screen: portrait, screen kept on, system bars hidden, the 3D scene full screen
  * with the HUD over it, pause / skip / exit, and the result card at the end.
  */
 @Composable
@@ -89,10 +92,10 @@ internal fun GameStage(
     DisposableEffect(activity) {
         if (activity != null) {
             if (session.originalOrientation == null) session.originalOrientation = activity.requestedOrientation
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
         onDispose {
-            // A configuration change recreates the activity: the new one keeps playing in landscape.
+            // A configuration change recreates the activity: the new one keeps playing upright.
             if (activity != null && !activity.isChangingConfigurations) {
                 activity.requestedOrientation = session.originalOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 session.originalOrientation = null
@@ -109,7 +112,7 @@ internal fun GameStage(
             if (activity?.isChangingConfigurations != true) controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
-    // A real trip to the background pauses the round; the landscape switch's recreation does not.
+    // A real trip to the background pauses the round; recreating the activity for a configuration change does not.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (activity?.isChangingConfigurations != true) session.pauseForBackground()
     }
@@ -201,6 +204,12 @@ private fun SceneCanvas(
 
 private val hudText = TextStyle(shadow = TEXT_SHADOW)
 
+/**
+ * The HUD over the scene. Upright (phones): stats and points at the top, messages under them, the
+ * instruction and the buttons at the bottom, so the middle stays clear for the arm and the fruit.
+ * Sideways (tablets, where Android ignores the orientation request): the buttons in a column on the
+ * right and the instruction along the bottom.
+ */
 @Composable
 private fun Hud(
     session: PlaySession,
@@ -209,96 +218,194 @@ private fun Hud(
     isDemo: Boolean,
 ) {
     val finished = session.result != null
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Column(Modifier.align(Alignment.TopStart).widthIn(max = 340.dp)) {
-            Text(spec.title, style = MaterialTheme.typography.labelLarge.merge(hudText), color = Kin.Muted)
-            if (hud.progress.isNotEmpty()) Text(hud.progress, style = MaterialTheme.typography.titleMedium.merge(hudText), color = Kin.Text)
-            if (hud.score.isNotEmpty()) Text(hud.score, style = MaterialTheme.typography.bodyMedium.merge(hudText), color = Kin.Muted)
-            if (hud.combo >= 2) Text("Combo x${hud.combo}", style = MaterialTheme.typography.titleSmall.merge(hudText), color = GOLD)
-            hud.shoulder?.let { Text(it, style = MaterialTheme.typography.bodySmall.merge(hudText), color = Kin.Muted) }
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        if (maxWidth > maxHeight) {
+            SidewaysHud(session, hud, spec, isDemo, finished)
+        } else {
+            UprightHud(session, hud, spec, isDemo, finished)
         }
-        Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
+    }
+}
+
+@Composable
+private fun BoxScope.UprightHud(
+    session: PlaySession,
+    hud: HudState,
+    spec: RoundSpec,
+    isDemo: Boolean,
+    finished: Boolean,
+) {
+    Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Stats(spec, hud, Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) { Points(hud) }
+        }
+        Notices(session, hud, finished, Modifier.fillMaxWidth())
+    }
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SimulatorControls(session, hud, spec, isDemo, finished)
+        Instruction(hud, finished, Modifier.fillMaxWidth())
+        if (!finished) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HudButton(if (session.paused) "Resume" else "Pause", session::togglePause, Modifier.weight(1f))
+                HudButton(skipLabel(spec.level), session::skip, Modifier.weight(1f))
+                HudButton("Exit", session::requestExit, Modifier.weight(1f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ViewControl(session, hud)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.SidewaysHud(
+    session: PlaySession,
+    hud: HudState,
+    spec: RoundSpec,
+    isDemo: Boolean,
+    finished: Boolean,
+) {
+    Stats(spec, hud, Modifier.align(Alignment.TopStart).widthIn(max = 340.dp))
+    Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
+        Points(hud)
+        if (!finished) {
+            // A column on the right edge keeps the top of the scene (the diagonal's target) clear.
+            Spacer(Modifier.height(10.dp))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HudButton(if (session.paused) "Resume" else "Pause", session::togglePause)
+                HudButton(skipLabel(spec.level), session::skip)
+                HudButton("Exit", session::requestExit)
+            }
+        }
+    }
+    Notices(session, hud, finished, Modifier.align(Alignment.Center).padding(bottom = 120.dp).widthIn(max = 520.dp))
+    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SimulatorControls(session, hud, spec, isDemo, finished)
+        }
+        Box(Modifier.weight(2.4f), contentAlignment = Alignment.BottomCenter) {
+            Instruction(hud, finished)
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            if (!finished) ViewControl(session, hud)
+        }
+    }
+}
+
+@Composable
+private fun Stats(
+    spec: RoundSpec,
+    hud: HudState,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        Text(spec.title, style = MaterialTheme.typography.labelLarge.merge(hudText), color = Kin.Muted)
+        if (hud.progress.isNotEmpty()) Text(hud.progress, style = MaterialTheme.typography.titleMedium.merge(hudText), color = Kin.Text)
+        if (hud.score.isNotEmpty()) Text(hud.score, style = MaterialTheme.typography.bodyMedium.merge(hudText), color = Kin.Muted)
+        if (hud.combo >= 2) Text("Combo x${hud.combo}", style = MaterialTheme.typography.titleSmall.merge(hudText), color = GOLD)
+        hud.shoulder?.let { Text(it, style = MaterialTheme.typography.bodySmall.merge(hudText), color = Kin.Muted) }
+    }
+}
+
+@Composable
+private fun Points(hud: HudState) {
+    Text(
+        "${hud.points}",
+        style = MaterialTheme.typography.displaySmall.merge(hudText),
+        color = GOLD,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.semantics { contentDescription = "${hud.points} points" },
+    )
+    Stars(hud.stars, 22)
+}
+
+@Composable
+private fun Notices(
+    session: PlaySession,
+    hud: HudState,
+    finished: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (hud.waiting && !hud.finished) {
             Text(
-                "${hud.points}",
-                style = MaterialTheme.typography.displaySmall.merge(hudText),
-                color = GOLD,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { contentDescription = "${hud.points} points" },
+                "Waiting for sensor data… (game paused)",
+                style = MaterialTheme.typography.titleMedium.merge(hudText),
+                color = Kin.Warn,
+                textAlign = TextAlign.Center,
             )
-            Stars(hud.stars, 22)
-            if (!finished) {
-                // A column on the right edge keeps the top of the scene (the diagonal's target) clear.
-                Spacer(Modifier.height(10.dp))
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HudButton(if (session.paused) "Resume" else "Pause", session::togglePause)
-                    HudButton(skipLabel(spec.level), session::skip)
-                    HudButton("Exit", session::requestExit)
-                }
+        } else {
+            hud.tracking?.let {
+                Text(it, style = MaterialTheme.typography.titleMedium.merge(hudText), color = Kin.Warn, textAlign = TextAlign.Center)
             }
         }
-        Column(
-            Modifier.align(Alignment.Center).padding(bottom = 120.dp).widthIn(max = 520.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (hud.waiting && !hud.finished) {
-                Text(
-                    "Waiting for sensor data… (game paused)",
-                    style = MaterialTheme.typography.titleMedium.merge(hudText),
-                    color = Kin.Warn,
-                    textAlign = TextAlign.Center,
-                )
-            } else {
-                hud.tracking?.let {
-                    Text(it, style = MaterialTheme.typography.titleMedium.merge(hudText), color = Kin.Warn, textAlign = TextAlign.Center)
-                }
-            }
-            if (!hud.calibrated && !finished) {
-                HudButton("Recalibrate", session::endRound)
-            }
-            hud.hold?.let { Text(it, style = MaterialTheme.typography.headlineSmall.merge(hudText), color = Kin.Accent, textAlign = TextAlign.Center) }
-            for (line in hud.feedback) {
-                Text(line, style = MaterialTheme.typography.titleLarge.merge(hudText), color = Color.White, textAlign = TextAlign.Center)
-            }
+        if (!hud.calibrated && !finished) {
+            HudButton("Recalibrate", session::endRound)
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (hud.simulated) {
-                    val saved = isDemo && !spec.warmup
-                    Pill(if (saved) "SIMULATOR · saved to the demo" else "SIMULATOR · practice only, not saved", tone = Tone.WARN)
-                    if (!finished) {
-                        FilterChip(
-                            selected = session.autoPlay,
-                            onClick = { session.autoPlay = !session.autoPlay },
-                            label = { Text("Auto-play") },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Kin.AccentDark, selectedLabelColor = Kin.Accent),
-                        )
-                        Text("Drag on the scene to move the virtual hand", style = MaterialTheme.typography.bodySmall.merge(hudText), color = Kin.Muted)
-                    }
-                }
-            }
-            Box(Modifier.weight(2.4f), contentAlignment = Alignment.BottomCenter) {
-                if (hud.instruction.isNotEmpty() && !finished) {
-                    Surface(color = SCRIM.copy(alpha = 0.72f), shape = RoundedCornerShape(14.dp)) {
-                        Text(
-                            hud.instruction,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-            }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                if (!finished) {
-                    HudButton("View: ${CameraView.entries[session.cameraView].label}", session::cycleCamera)
-                    if (!hud.simulated) {
-                        Text("Drag to turn the view", style = MaterialTheme.typography.bodySmall.merge(hudText), color = Kin.Faint)
-                    }
-                }
-            }
+        hud.hold?.let { Text(it, style = MaterialTheme.typography.headlineSmall.merge(hudText), color = Kin.Accent, textAlign = TextAlign.Center) }
+        for (line in hud.feedback) {
+            Text(line, style = MaterialTheme.typography.titleLarge.merge(hudText), color = Color.White, textAlign = TextAlign.Center)
         }
+    }
+}
+
+@Composable
+private fun SimulatorControls(
+    session: PlaySession,
+    hud: HudState,
+    spec: RoundSpec,
+    isDemo: Boolean,
+    finished: Boolean,
+) {
+    if (!hud.simulated) return
+    val saved = isDemo && !spec.warmup
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Pill(if (saved) "SIMULATOR · saved to the demo" else "SIMULATOR · practice only, not saved", tone = Tone.WARN)
+        if (!finished) {
+            FilterChip(
+                selected = session.autoPlay,
+                onClick = { session.autoPlay = !session.autoPlay },
+                label = { Text("Auto-play") },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Kin.AccentDark, selectedLabelColor = Kin.Accent),
+            )
+        }
+    }
+    if (!finished) {
+        Text("Drag on the scene to move the virtual hand", style = MaterialTheme.typography.bodySmall.merge(hudText), color = Kin.Muted)
+    }
+}
+
+@Composable
+private fun Instruction(
+    hud: HudState,
+    finished: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (hud.instruction.isEmpty() || finished) return
+    Surface(modifier, color = SCRIM.copy(alpha = 0.72f), shape = RoundedCornerShape(14.dp)) {
+        Text(
+            hud.instruction,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun ViewControl(
+    session: PlaySession,
+    hud: HudState,
+) {
+    HudButton("View: ${CameraView.entries[session.cameraView].label}", session::cycleCamera)
+    if (!hud.simulated) {
+        Text("Drag to turn the view", style = MaterialTheme.typography.bodySmall.merge(hudText), color = Kin.Faint)
     }
 }
 
@@ -306,14 +413,15 @@ private fun Hud(
 private fun HudButton(
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Button(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = SCRIM.copy(alpha = 0.78f), contentColor = Kin.Text),
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

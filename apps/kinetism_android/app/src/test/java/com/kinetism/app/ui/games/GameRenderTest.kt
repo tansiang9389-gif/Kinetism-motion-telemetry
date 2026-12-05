@@ -10,7 +10,9 @@ import com.kinetism.app.ui.session.LiveArm
 import com.kinetism.app.ui.session.SensorPort
 import com.kinetism.data.model.PatientRow
 import com.kinetism.domain.clinical.Side
+import com.kinetism.domain.game.Mode
 import com.kinetism.domain.math.Quat
+import com.kinetism.domain.math.Vec3
 import com.kinetism.domain.model.GameLevel
 import com.kinetism.domain.plans.PlanItem
 import com.kinetism.domain.sensor.FrameParser
@@ -31,10 +33,11 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.roundToInt
+import kotlin.test.assertTrue
 
 /** Renders each 3D game mid-round (simulator autopilot) and saves screenshots to `app/build/screenshots/`. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "w800dp-h380dp-land-xhdpi")
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GameRenderTest {
     @get:Rule
@@ -115,6 +118,45 @@ class GameRenderTest {
     fun pnfDiagonalMidSwipe() {
         val session = session(GameLevel.PNF_D2, warmup = false, seconds = 5.6)
         shot("game-pnf-d2", session)
+        compose.onNodeWithText("Pause").assertExists()
+    }
+
+    @Test
+    fun uprightEveryGameStaysBetweenTheTopAndBottomControls() {
+        // An upright 411 x 891 dp phone at xxhdpi; the HUD keeps the top and bottom bands.
+        val width = 1233f
+        val height = 2673f
+        val outside = mutableListOf<String>()
+        for (level in GameLevel.entries) {
+            for (side in Side.entries) {
+                val session = session(level, warmup = level == GameLevel.APPLE_TRACE, seconds = 1.0, side = side)
+                val p = session.projector
+                p.setup(session.camera, width, height)
+                for (point in keyPoints(session.game?.mode)) {
+                    val shown = p.project(point)
+                    val x = p.x / width
+                    val y = p.y / height
+                    println("$level $side x=%.3f y=%.3f".format(x, y))
+                    if (!shown || x !in 0.06f..0.94f || y !in 0.16f..0.68f) outside += "$level $side x=%.3f y=%.3f".format(x, y)
+                }
+            }
+        }
+        assertTrue(outside.isEmpty(), outside.joinToString("\n"))
+    }
+
+    /** The places a player must reach: the diagonal and its fruit, the reach targets, the apple outline. */
+    private fun keyPoints(mode: Mode?): List<Vec3> = when (mode) {
+        is Mode.Pnf3d -> (0..20).map { mode.round.trajectory.point(it / 20.0) } + mode.round.fruits.map { it.pos }
+        is Mode.Reach -> mode.round.targets.map { it.anchor(mode.round.reach) }
+        is Mode.Apple3d -> mode.round.tracer.path.points
+        else -> error("not a 3D game: $mode")
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h380dp-land-xhdpi")
+    fun sidewaysTabletsKeepTheSideLayout() {
+        val session = session(GameLevel.PNF_D1, warmup = false, seconds = 5.0)
+        shot("game-pnf-d1-sideways", session)
         compose.onNodeWithText("Pause").assertExists()
     }
 
