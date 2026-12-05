@@ -99,7 +99,9 @@ fine for demos but not for distribution.
 A foreground notification keeps the link alive while the app is briefly in the
 background.
 
-**Calibration comes first.** No game and no measurement runs on an uncalibrated arm.
+**Calibration comes first.** No game and no measurement runs on an uncalibrated arm:
+the degrees only work after calibration. Before it, and between its two poses, no arm
+angle is measured, so none is shown, scored or recorded.
 The briefing of every game and step 2 of every measurement hold the desktop's
 two-pose calibration (the arm relaxed by the side, then raised straight forward, each
 held still for about a second); Start and the measuring step stay locked until it is

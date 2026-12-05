@@ -20,6 +20,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The live arm driven through a plain [SensorLink] and a fake monotonic clock (no Android). */
@@ -124,6 +125,43 @@ class LiveArmTest {
         assertEquals(0L, link.stats().invalidPackets)
         assertTrue(arm.state.value.simulated, "simulator data is labelled")
         assertTrue(arm.state.value.hasLiveData)
+    }
+
+    @Test
+    fun noDegreesBeforeTheCalibrationIsDone() {
+        fun assertNoDegrees(phase: String) {
+            val state = arm.state.value
+            assertFalse(state.isCalibrated, phase)
+            assertNull(state.current(Movement.SHOULDER_ABDUCTION), "no shoulder angle $phase")
+            assertNull(state.current(Movement.ELBOW_FLEXION), "no elbow angle $phase")
+            assertEquals(0.0, state.peakElevationDeg, "no peak $phase")
+            assertTrue(state.trace(Movement.SHOULDER_ABDUCTION).isEmpty(), "no angle trace $phase")
+            assertNull(state.skeleton, "no 3D arm $phase")
+        }
+        arm.connect(Source.SIMULATOR)
+        arm.simSetAngles(elevationDeg = 80.0, planeDeg = 0.0)
+        run(0.5)
+        assertTrue(arm.state.value.hasLiveData, "the sensor streams")
+        assertNoDegrees("before calibration")
+
+        arm.simRestPose()
+        run(0.2)
+        arm.startRestCapture()
+        run(1.2)
+        assertEquals(CalStep.FORWARD, arm.state.value.step, "rest pose captured")
+        arm.simSetAngles(elevationDeg = 45.0, planeDeg = 0.0)
+        run(0.5)
+        assertNoDegrees("with only the rest pose")
+
+        arm.simForwardPose()
+        run(0.2)
+        arm.startForwardCapture()
+        run(1.2)
+        assertTrue(arm.state.value.isCalibrated, "both poses captured: ${arm.state.value.message}")
+        arm.simSetAngles(elevationDeg = 80.0, planeDeg = 0.0)
+        run(0.5)
+        val shoulder = arm.state.value.current(Movement.SHOULDER_ABDUCTION)
+        assertTrue(near(shoulder, 80.0), "calibrated, the degrees work: $shoulder")
     }
 
     @Test
