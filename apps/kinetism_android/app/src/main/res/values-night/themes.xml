@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch window when the phone is dark: the Calm Instrument black, with light bar icons. -->
+    <color name="kinetism_background">#000000</color>
+    <bool name="kinetism_light_bars">false</bool>
+</resources>

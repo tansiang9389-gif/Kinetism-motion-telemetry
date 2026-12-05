@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF progress reports are written to the cache and shared from here only. -->
+<paths>
+    <cache-path
+        name="reports"
+        path="reports/" />
+</paths>

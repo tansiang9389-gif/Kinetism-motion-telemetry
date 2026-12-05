@@ -1,7 +1,7 @@
 -- pgTAP access tests for the Kinetism schema (synthetic users and data only).
 -- Run with `supabase test db` against a LOCAL stack (`supabase start`), never
--- against a project holding real patients. NOT RUN YET: no Supabase CLI or
--- database is available in the development environment.
+-- against a project holding real patients. Passed on the local stack (Supabase CLI
+-- 3.5.0, Postgres 17) on 2026-12-05, with and without the local seed loaded.
 
 begin;
 select plan(26);
@@ -84,7 +84,8 @@ select is((select status from public.exercise_plans), 'pending', 'the plan is pe
 select lives_ok($$update public.exercise_plans set status = 'approved'
   where id = '20000000-0000-0000-0000-0000000000a1'$$, 'the update runs but matches no visible row');
 select pg_temp.act_as_admin();
-select is((select status from public.exercise_plans), 'pending', 'a patient cannot approve a plan');
+select is((select status from public.exercise_plans where id = '20000000-0000-0000-0000-0000000000a1'),
+  'pending', 'a patient cannot approve a plan');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
 select throws_ok($$insert into public.game_sessions
   (client_id, patient_id, plan_item_id, game_name, exercise_key, assistance_mode)
@@ -99,8 +100,8 @@ select is((select count(*)::int from public.exercise_plans), 0,
 select lives_ok($$update public.exercise_plans set status = 'approved'
   where id = '20000000-0000-0000-0000-0000000000a1'$$, 'their update matches no visible row');
 select pg_temp.act_as_admin();
-select is((select status from public.exercise_plans), 'pending',
-  'an unassigned physiotherapist cannot approve');
+select is((select status from public.exercise_plans where id = '20000000-0000-0000-0000-0000000000a1'),
+  'pending', 'an unassigned physiotherapist cannot approve');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b1');
 select lives_ok($$update public.exercise_plans set status = 'approved'

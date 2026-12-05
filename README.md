@@ -1,10 +1,33 @@
 # Kinetism
 
-ESP32-C3/BNO080 motion telemetry, a local PC dashboard, and the refined
-Flutter rehabilitation prototype. This is development software, not a
-clinically validated medical device.
+ESP32-C3/BNO080 motion telemetry, a native Android app, a Windows desktop app,
+a local PC dashboard and the earlier Flutter prototype. This is development
+software, not a clinically validated medical device.
 
-## Download the Android prototype
+## Kinetism for Android (native)
+
+[apps/kinetism_android](apps/kinetism_android/README.md) is the full Android app
+(Kotlin + Jetpack Compose) for both roles:
+
+* **Patient with a caregiver:** connect the `Physio_A` Bluetooth pair, a Wi-Fi
+  `KIN1` board or the simulator; calibrate; measure shoulder abduction and elbow
+  flexion with a provisional MMT estimate; play the exercises of the approved plan
+  as games; follow progress; daily reminders.
+* **Physiotherapist:** patient list with flags, grade confirmation, plan approval,
+  patient invitations, reminders and PDF progress reports.
+
+It shares the Supabase backend ([supabase](supabase/README.md)) with Kinetism
+Desktop, works offline first, and ports the desktop's clinical, calibration and
+game logic line by line. It uses the Calm Instrument design ([DESIGN.md](DESIGN.md)):
+Black or White, following the phone by default, with the exercise games always on
+black. A built-in **demo** (synthetic patients, simulated
+sensor) runs without a server or hardware. Android releases are tagged
+`android-v*`; see the [app README](apps/kinetism_android/README.md) to build and
+configure it.
+
+## Download the Flutter prototype (legacy)
+
+The native app above supersedes this prototype on Android.
 
 [Download Kinetism for Android](https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/download/prototype-refinement-20261031/kinetism-prototype-1.0.0-debug.apk)
 or open the [development release](https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/tag/prototype-refinement-20261031).
@@ -20,7 +43,7 @@ capture and authenticated phone/PC patient-record sync are not implemented.
 See the [app documentation](apps/medical_device_app/README.md) for the exact
 feature boundaries, installation details and verified APK checksum.
 
-## App features
+## Flutter prototype features (legacy)
 
 The Flutter app implements the 9-step physiotherapist measurement and record-logging workflow around the paired-arm sensors (`Physio_A`):
 
@@ -103,8 +126,10 @@ Select any screenshot to view it at full size:
 | [src](src) and [include](include) | Wi-Fi/UDP ESP32-C3 firmware and a non-secret configuration template |
 | [pc](pc) | Local Python telemetry receiver and both browser dashboards |
 | [tests](tests) | PC protocol regressions and saved paired-sensor Arduino reference sketches |
-| [apps/medical_device_app](apps/medical_device_app) | Refined Flutter source, native projects, tests and editable branding |
+| [apps/kinetism_android](apps/kinetism_android/README.md) | Native Android app (Kotlin, Jetpack Compose): patient and physiotherapist roles, sensors, measurement, games, plans, progress, reminders, PDF reports, demo mode |
+| [apps/medical_device_app](apps/medical_device_app) | Refined Flutter source, native projects, tests and editable branding (legacy prototype) |
 | [apps/kinetism_desktop](apps/kinetism_desktop) | Rust desktop app: Bluetooth and Wi-Fi sensor input, shoulder abduction, Fruit PNF game, muscle progress |
+| [supabase](supabase/README.md) | Shared backend: schema, RLS, invitations, push notifications, local test stack |
 | [firmware/physio-slave](firmware/physio-slave) | Buildable PlatformIO port of the ESP-NOW forearm slave sketch |
 | [docs/refinement](docs/refinement/design-audit-kinetism.md) | Refinement review, synthetic browser evidence and screenshots |
 

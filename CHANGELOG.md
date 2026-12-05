@@ -2,6 +2,66 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.0.0] - 2026-12-05
+
+### Added
+
+- **Kinetism for Android** (`apps/kinetism_android`), a native app (Kotlin,
+  Jetpack Compose) for patients with their caregivers and for physiotherapists,
+  on the shared Supabase backend:
+  - Patients connect the `Physio_A` Bluetooth pair, a Wi-Fi `KIN1` board or the
+    simulator, calibrate with the desktop's two-pose method (required before every
+    game and every measurement), measure shoulder abduction and elbow flexion, and
+    get a provisional MMT estimate graded at the peak of the attempt. Their
+    physiotherapist confirms the final grade.
+  - The exercises of the approved plan are played as 3D games (PNF D1/D2 fruit
+    slicing and the reach games), full screen with the phone held upright, with
+    voice encouragement, prescribed reps and the caregiver's instructions, after an
+    optional draw-the-apple warm-up. Only rounds against a currently approved plan
+    item are saved; warm-ups and simulator rounds are practice.
+  - While playing, the screen stays quiet: reps with a tally, the shoulder angle
+    on a dial and one instruction; points and stars wait for the result. The pause
+    sheet's **It hurts, stop now** ends the round at once without saving and tells
+    the patient to rest. The arm and the fruit stay in view at the largest text size.
+  - The Calm Instrument look ([DESIGN.md](DESIGN.md)), modelled on Garmin Connect
+    and Apple Fitness and calmed down for stroke survivors: **Black or White**,
+    following the phone's setting by default (Settings, Appearance), with the games
+    always on black. Each colour keeps one meaning and passes contrast and
+    colour-blindness checks in both modes; grades the physiotherapist confirmed are
+    drawn in ink, the app's estimates in dashed pencil, and red never marks a low
+    grade. Bundled open-licence fonts (Barlow Semi Condensed, Atkinson Hyperlegible
+    Next and Mono) keep numbers steady and words easy to read. Today shows a plan
+    bar, and shoulder progress an angle fan. An optional edge line helps patients
+    with one-sided neglect find where to start looking.
+  - Physiotherapists see their patients with flags (plan to review, grades to
+    confirm, inactivity, grade drops, not linked), confirm or override grades,
+    approve plans with a validity period, register patients, create single-use
+    invitation codes and send reminders.
+  - Progress per muscle (body map, daily MMT grid, trends, streaks, draft
+    recovery guidelines) and PDF progress reports to share.
+  - Works offline first: recordings are saved on the phone and uploaded when
+    there is a connection, never twice and never under another person's login.
+  - Daily reminders on the phone, and push notifications for plan decisions and
+    physiotherapist reminders when Firebase is configured.
+  - A demo with synthetic patients and a simulated sensor, without an account,
+    a server or hardware.
+  - The clinical, calibration and game logic is ported from the desktop app with
+    every Rust test, and was cross-checked against the desktop code on thousands
+    of randomized scenarios.
+- **Backend** (`supabase/`): a local development stack (`config.jsonc`,
+  synthetic `seed.sql`), push tokens, a push trigger and the `push-notify` Edge
+  Function (FCM), notifications on Realtime, and a physiotherapist overview view,
+  with pgTAP tests. The two existing migrations now apply and pass their tests on
+  a local stack, unchanged.
+- GitHub Actions (`kinetism-android.yml`) checks formatting, runs the unit tests
+  and lint, builds a debug APK on pull requests, and publishes an APK for
+  `android-v*` tags.
+
+### Changed
+
+- The Flutter prototype (`apps/medical_device_app`) is now marked as legacy; the
+  native Android app supersedes it.
+
 ## [0.1.0.0] - 2026-11-11
 
 ### Added

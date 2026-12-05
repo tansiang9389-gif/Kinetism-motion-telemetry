@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The launch window follows the phone's dark or light setting (values-night): dark bar icons here. -->
+    <color name="kinetism_background">#F3F5F4</color>
+    <bool name="kinetism_light_bars">true</bool>
+
+    <style name="Theme.Kinetism" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kinetism_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/kinetism_light_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/kinetism_light_bars</item>
+    </style>
+</resources>

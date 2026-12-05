@@ -56,4 +56,68 @@ working as a Wi-Fi sensor.
 **Depends on:** Fix master A's upper-arm IMU; Restore master A's original
 firmware
 
+## Android
+
+### Tell the physiotherapist when a patient stops for pain
+
+**What:** When a patient taps "It hurts, stop now" in a game, record a pain
+event and show it to their physiotherapist.
+
+**Why:** Today the stop only happens on the phone. The physiotherapist does not
+learn that an exercise hurt, which matters for adjusting the plan.
+
+**Context:** The pause sheet calls `PlaySession.stopForPain()`
+(`apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/games/PlaySession.kt`):
+the round ends unsaved, the voice says `PAIN_LINE`, and the briefing shows a rest
+banner. Nothing reaches the backend. Needs a pain-event table (patient inserts
+their own, the assigned physiotherapist reads) with RLS and pgTAP tests, an
+outbox upload in `core:data` (offline first, idempotent `client_id`), a patient
+flag on the physiotherapist dashboard, and optionally a push through the
+existing push trigger and `push-notify` Edge Function. Deferred in the V2 review
+(D6) to keep that change UI-only.
+
+**Effort:** M
+**Priority:** P1
+**Depends on:** None
+
+### Let the physiotherapist set the edge line
+
+**What:** Let the physiotherapist switch on the neglect edge line (left or right)
+for a patient, synced to the patient's phone.
+
+**Why:** The design has the physiotherapist choose the scanning cue for a patient
+with one-sided neglect. Today the patient or caregiver must find and set it in
+Settings.
+
+**Context:** The line is a phone setting in `AppearanceStore`
+(`apps/kinetism_android/app/src/main/java/com/kinetism/app/settings/AppearanceStore.kt`,
+key `edge_line`) and is drawn by `KScaffold`. Needs a patient column for the side,
+RLS so only the assigned physiotherapist changes it, pgTAP tests, a control on
+the patient detail screen, sync into the Room cache, and a rule for which wins
+when the phone setting differs. Deferred in the V2 review (D5).
+
+**Effort:** M
+**Priority:** P2
+**Depends on:** None
+
+### Bottom tab bars and a new Today screen
+
+**What:** Add the bottom tab bars from `DESIGN.md` (patients: Today, Exercises,
+Progress, Me; physiotherapists: Patients, Inbox, Settings) and restructure Today
+around them.
+
+**Why:** Plans, progress and settings now sit behind cards and top-bar icons;
+tabs make them one tap away, as in Garmin Connect and Apple Fitness.
+
+**Context:** Navigation is two typed NavHosts in
+`apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/KinetismRoot.kt`
+(`PatientNavHost` and the physiotherapist host). Tabs change deep links (the
+notifications route becomes Inbox), the back stack and the demo walkthrough tests
+and screenshots (`DemoWalkthroughTest`, `DemoWalkthroughBlackTest`). Deferred in
+the V2 review (D4) so it gets its own change and tests.
+
+**Effort:** M
+**Priority:** P2
+**Depends on:** None
+
 ## Completed
