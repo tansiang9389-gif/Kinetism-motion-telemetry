@@ -29,8 +29,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A whole round through the simulator, the live arm and the session, as the screen runs it (no Android). */
@@ -232,5 +234,36 @@ class PlaySessionTest {
         play(arm, session, 3.0)
         assertEquals(Stage.Playing, game.stage)
         assertTrue("Go!" in spoken)
+    }
+
+    @Test
+    fun aRoundNeverStartsBeforeTheSensorsAreCalibrated() {
+        val arm = LiveArm(port, patient.id, Side.RIGHT, clock)
+        arm.connect(Source.SIMULATOR)
+        tick(arm, 0.5)
+        val session = session(arm, isDemo = true)
+        session.start(RoundSpec(GameLevel.PNF_D1, Side.RIGHT, null, 1, item("pnf_d1", 1), warmup = false))
+        assertEquals(PlayStage.BRIEFING, session.stage, "the briefing and its calibration step come first")
+        assertNull(session.game)
+    }
+
+    @Test
+    fun playAgainAfterTheCalibrationWasLostCalibratesFirst() {
+        val arm = calibratedArm(Side.RIGHT)
+        val session = session(arm, isDemo = true)
+        val spec = RoundSpec(GameLevel.SUPINE, Side.RIGHT, null, 1, item("supine_lift", 1), warmup = false)
+        session.start(spec)
+        session.autoPlay = true
+        play(arm, session, 60.0)
+        assertNotNull(session.result)
+        // Between rounds the simulator is restarted: its calibration does not survive that.
+        arm.disconnect()
+        arm.connect(Source.SIMULATOR)
+        tick(arm, 0.5)
+        assertFalse(arm.state.value.isCalibrated)
+        session.playAgain()
+        assertEquals(PlayStage.BRIEFING, session.stage, "back to the briefing to calibrate again")
+        assertNull(session.game)
+        assertEquals(spec, session.spec, "the briefing is for the same exercise")
     }
 }

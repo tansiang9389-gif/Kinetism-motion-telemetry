@@ -268,9 +268,17 @@ class PlaySession(
 
     // ---- Round control
 
+    /**
+     * Starts a round of [spec]. Calibration always comes first: on an arm that is not calibrated
+     * (never yet, or the sensor changed since) the briefing comes back, with its calibration step.
+     */
     fun start(spec: RoundSpec) {
         val env = env ?: return
         this.spec = spec
+        if (!env.arm.state.value.isCalibrated) {
+            endRound()
+            return
+        }
         game = buildGame(spec)
         simulatorUsed = false
         lastResumed = env.arm.state.value.resumedCount
@@ -305,7 +313,10 @@ class PlaySession(
         trail.clear()
     }
 
-    /** "Play again": a new round of the same exercise. A supervised round needs a new confirmation first. */
+    /**
+     * "Play again": a new round of the same exercise. A supervised round needs a new confirmation
+     * first, and a lost calibration a new calibration (see [start]); both happen on the briefing.
+     */
     fun playAgain() {
         val current = spec ?: return
         if (current.needsSupervisor && !supervisorConfirmed) endRound() else start(current)

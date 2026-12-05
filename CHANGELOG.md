@@ -10,9 +10,10 @@ All notable changes to this project are documented in this file.
   Jetpack Compose) for patients with their caregivers and for physiotherapists,
   on the shared Supabase backend:
   - Patients connect the `Physio_A` Bluetooth pair, a Wi-Fi `KIN1` board or the
-    simulator, calibrate with the desktop's two-pose method, measure shoulder
-    abduction and elbow flexion, and get a provisional MMT estimate graded at the
-    peak of the attempt. Their physiotherapist confirms the final grade.
+    simulator, calibrate with the desktop's two-pose method (required before every
+    game and every measurement), measure shoulder abduction and elbow flexion, and
+    get a provisional MMT estimate graded at the peak of the attempt. Their
+    physiotherapist confirms the final grade.
   - The exercises of the approved plan are played as 3D games (PNF D1/D2 fruit
     slicing and the reach games), full screen with the phone held upright, with
     voice encouragement, prescribed reps and the caregiver's instructions, after an

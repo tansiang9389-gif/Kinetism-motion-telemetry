@@ -2,13 +2,18 @@ package com.kinetism.app.ui.games
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import com.kinetism.app.MainActivity
 import org.junit.Rule
 import org.junit.Test
@@ -46,10 +51,20 @@ class PlayBriefingWalkthroughTest {
         waitForText("FROM YOUR APPROVED PLAN")
         waitForText("Stop if it hurts", substring = true)
         waitForText("Caregiver required")
+        // Calibration comes before every game: the briefing shows it, and Start waits for it.
+        waitForText("BEFORE YOU PLAY")
+        waitForText("Calibrate the sensors")
         waitForText("Connect a sensor first.")
+        compose.onNodeWithText("Start").assertIsNotEnabled()
         val dir = File("build/screenshots").apply { mkdirs() }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(dir, "game-briefing.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // performScrollTo needs the automatic clock; scroll the briefing by hand to its calibration card.
+        val card = compose.onAllNodesWithText("Calibrate the sensors").onFirst().fetchSemanticsNode().positionInRoot.y
+        compose.onAllNodes(hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, card - 360f) }
+        compose.mainClock.advanceTimeBy(1_000)
+        val calibrate = compose.onRoot().captureToImage().asAndroidBitmap()
+        FileOutputStream(File(dir, "game-calibrate.png")).use { calibrate.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test

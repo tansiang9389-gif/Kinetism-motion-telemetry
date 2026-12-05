@@ -97,8 +97,23 @@ fine for demos but not for distribution.
 | **Simulator** | A virtual arm whose quaternion frames go through the same parser. Practice only in a real account (never saved); saved in the demo. |
 
 A foreground notification keeps the link alive while the app is briefly in the
-background. Switching source, Wi-Fi board or arm side always asks for a new
-calibration, as on the desktop.
+background.
+
+**Calibration comes first.** No game and no measurement runs on an uncalibrated arm.
+The briefing of every game and step 2 of every measurement hold the desktop's
+two-pose calibration (the arm relaxed by the side, then raised straight forward, each
+held still for about a second); Start and the measuring step stay locked until it is
+done. The calibration carries over between screens and can be redone at any time.
+Switching source, Wi-Fi board or arm side always asks for a new one, as on the
+desktop, and Play again after a lost calibration returns to the briefing to calibrate
+first.
+
+<table>
+  <tr>
+    <td><img src="../../docs/android/calibrate-game.png" width="200" alt="Before a game: the briefing's calibration card; Start waits for it"></td>
+    <td><img src="../../docs/android/calibrate-measure.png" width="200" alt="Before a measurement: step 2 of 3 calibrates the sensors"></td>
+  </tr>
+</table>
 
 ## Games
 
