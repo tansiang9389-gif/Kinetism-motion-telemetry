@@ -148,7 +148,7 @@ internal fun Caption(
     Text(text, modifier = modifier, style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
 }
 
-/** Six big MMT grade buttons coloured 0 (red) to 5 (green). */
+/** Six big MMT grade buttons: the chosen grade in ink, the others neutral with an ink-ramp edge. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GradePicker(
@@ -175,7 +175,8 @@ private fun GradeOption(
     onClick: () -> Unit,
     compact: Boolean,
 ) {
-    val color = Kin.gradeColor(grade)
+    // The ink ramp marks only the edge: low grades sit too close to the surface to carry a digit.
+    val edge = Kin.gradeColor(grade)
     val shape = RoundedCornerShape(16.dp)
     val side = if (compact) 52.dp else 64.dp
     Column(
@@ -187,8 +188,8 @@ private fun GradeOption(
         Box(
             Modifier
                 .size(side)
-                .background(if (selected) color else color.copy(alpha = 0.16f), shape)
-                .border(if (selected) 3.dp else 1.dp, if (selected) Kin.Text else color.copy(alpha = 0.6f), shape),
+                .background(if (selected) Kin.Ink else Kin.SurfaceHi, shape)
+                .border(if (selected) 3.dp else 2.dp, if (selected) Kin.Text else edge, shape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -196,7 +197,7 @@ private fun GradeOption(
                 modifier = Modifier.semantics { contentDescription = "Grade $grade, ${mmtTitle(grade)}" },
                 style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (selected) Kin.Deep else color,
+                color = if (selected) Kin.OnInk else Kin.Text,
             )
         }
         if (!compact) {

@@ -1,6 +1,7 @@
 package com.kinetism.app.ui.patient
 
 import com.kinetism.data.model.GameSessionRow
+import com.kinetism.data.model.MeasurementRow
 import com.kinetism.data.model.MmtAssessmentRow
 import com.kinetism.data.model.PlanItemRow
 import com.kinetism.data.model.PlanRow
@@ -267,5 +268,33 @@ class PatientLogicTest {
         assertEquals("1", confirmedGradeLabel(assessment(Movement.ELBOW_FLEXION, 1, 1, 1, "plus")))
         assertEquals("–", confirmedGradeLabel(assessment(Movement.ELBOW_FLEXION, 1, 1)))
         assertEquals("Siti", firstName("  Siti Aminah (demo)"))
+    }
+
+    @Test
+    fun theAngleFanHasOneBestLinePerMeasuringDayOnTheArm() {
+        val zone = ZoneId.of("Asia/Kuala_Lumpur")
+
+        fun row(
+            at: String,
+            degrees: Double?,
+            side: String = "right",
+            movement: String = Movement.SHOULDER_ABDUCTION.key,
+        ) = MeasurementRow(clientId = at, patientId = "p", movement = movement, side = side, peakAngleDeg = degrees, recordedAt = at)
+        val rows =
+            listOf(
+                row("2026-12-01T01:00:00Z", 60.0),
+                row("2026-12-01T05:00:00Z", 72.0),
+                row("2026-12-03T02:00:00Z", 80.0),
+                row("2026-12-02T02:00:00Z", 75.0, side = "left"),
+                row("2026-12-02T03:00:00Z", 90.0, movement = Movement.ELBOW_FLEXION.key),
+                row("2026-12-04T02:00:00Z", Double.NaN),
+                row("2026-12-04T03:00:00Z", null),
+                row("not a time", 99.0),
+                row("2026-12-05T02:00:00Z", 200.0),
+            )
+        assertEquals(listOf(72.0, 80.0, 180.0), shoulderFan(rows, Side.RIGHT, zone), "best per local day, oldest first, clamped to 180")
+        assertEquals(listOf(80.0, 180.0), shoulderFan(rows, Side.RIGHT, zone, limit = 2), "only the latest days")
+        assertEquals(listOf(75.0), shoulderFan(rows, Side.LEFT, zone))
+        assertTrue(shoulderFan(emptyList(), Side.RIGHT, zone).isEmpty())
     }
 }

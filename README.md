@@ -18,7 +18,9 @@ software, not a clinically validated medical device.
 
 It shares the Supabase backend ([supabase](supabase/README.md)) with Kinetism
 Desktop, works offline first, and ports the desktop's clinical, calibration and
-game logic line by line. A built-in **demo** (synthetic patients, simulated
+game logic line by line. It uses the Calm Instrument design ([DESIGN.md](DESIGN.md)):
+Black or White, following the phone by default, with the exercise games always on
+black. A built-in **demo** (synthetic patients, simulated
 sensor) runs without a server or hardware. Android releases are tagged
 `android-v*`; see the [app README](apps/kinetism_android/README.md) to build and
 configure it.

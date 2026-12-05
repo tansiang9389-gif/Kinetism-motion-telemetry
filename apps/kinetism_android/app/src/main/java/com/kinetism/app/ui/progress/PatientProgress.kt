@@ -28,7 +28,7 @@ internal fun PatientProgress(
     model: ProgressModel,
     onReport: () -> Unit,
 ) {
-    SectionHeader("My ${model.side.label.lowercase()} arm", eyebrow = "Progress on muscle")
+    SectionHeader("My ${model.side.label.lowercase()} arm", eyebrow = "Muscle progress")
     if (model.isEmpty) {
         KCard {
             EmptyState(

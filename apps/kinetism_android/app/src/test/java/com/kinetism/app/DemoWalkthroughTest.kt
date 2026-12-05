@@ -32,14 +32,17 @@ import java.io.FileOutputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class DemoWalkthroughTest {
+open class DemoWalkthroughTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    /** Screenshot name suffix: the phone here is light, so Match phone shows White. */
+    protected open val suffix = ""
 
     private fun shot(name: String) {
         val dir = File("build/screenshots").apply { mkdirs() }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        FileOutputStream(File(dir, "$name$suffix.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun waitForText(
@@ -72,6 +75,8 @@ class DemoWalkthroughTest {
         shot("01-welcome")
         tap("As a patient and caregiver")
         waitForText("Hello, Siti", substring = true)
+        // The demo plan arrives after the first frame: wait for it, so both modes show the same home.
+        waitForText("Today's exercises")
         compose.onNodeWithText("DEMO", substring = true).assertExists()
         shot("02-patient-home")
 

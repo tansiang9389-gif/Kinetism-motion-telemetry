@@ -2,6 +2,7 @@ package com.kinetism.app.ui.patient
 
 import com.kinetism.data.backend.Timestamps
 import com.kinetism.data.model.GameSessionRow
+import com.kinetism.data.model.MeasurementRow
 import com.kinetism.data.model.MmtAssessmentRow
 import com.kinetism.data.model.PlanItemRow
 import com.kinetism.data.model.PlanRow
@@ -343,6 +344,27 @@ fun streakDays(
 }
 
 fun sessionTimes(sessions: List<GameSessionRow>): List<Instant> = sessions.mapNotNull { Timestamps.parse(it.recordedAt) }
+
+/**
+ * The angle fan's lines: the best shoulder lift of each measuring day on [side], oldest first,
+ * for the last [limit] days measured. Rows without a usable angle or time are left out.
+ */
+fun shoulderFan(
+    measurements: List<MeasurementRow>,
+    side: Side,
+    zone: ZoneId,
+    limit: Int = 8,
+): List<Double> = measurements
+    .asSequence()
+    .filter { it.movement == Movement.SHOULDER_ABDUCTION.key && Side.fromKey(it.side) == side }
+    .mapNotNull { row ->
+        val angle = row.peakAngleDeg?.takeIf { it.isFinite() } ?: return@mapNotNull null
+        localDay(row.recordedAt, zone)?.let { it to angle.coerceIn(0.0, 180.0) }
+    }.groupBy({ it.first }, { it.second })
+    .toSortedMap()
+    .values
+    .map { it.max() }
+    .takeLast(limit)
 
 // ---- Grades
 

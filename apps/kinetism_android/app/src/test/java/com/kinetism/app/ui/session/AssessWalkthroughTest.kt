@@ -2,13 +2,16 @@ package com.kinetism.app.ui.session
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import com.kinetism.app.MainActivity
 import org.junit.Rule
 import org.junit.Test
@@ -46,12 +49,16 @@ class AssessWalkthroughTest {
         compose.mainClock.autoAdvance = false
         compose.onAllNodesWithText("Shoulder: lift to the side").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        waitForText("STEP 1 · SET UP")
-        compose.onAllNodesWithText("Continue").onFirst().performScrollTo().performClick()
+        waitForText("Step 1 · Set up")
+        // performScrollTo needs the automatic clock; scroll the set-up page by hand to its button.
+        val button = compose.onAllNodesWithText("Continue").onFirst().fetchSemanticsNode().positionInRoot.y
+        compose.onAllNodes(hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, button - 600f) }
         compose.mainClock.advanceTimeBy(1_000)
-        waitForText("STEP 2 · CALIBRATE")
+        compose.onAllNodesWithText("Continue").onFirst().performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        waitForText("Step 2 · Calibrate")
         waitForText("Calibrate the sensors")
-        assertTrue(!shown("STEP 3 · MEASURE") && !shown("Record attempt"), "nothing is measured before the calibration")
+        assertTrue(!shown("Step 3 · Measure") && !shown("Record attempt"), "nothing is measured before the calibration")
         val dir = File("build/screenshots").apply { mkdirs() }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(dir, "assess-calibrate.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

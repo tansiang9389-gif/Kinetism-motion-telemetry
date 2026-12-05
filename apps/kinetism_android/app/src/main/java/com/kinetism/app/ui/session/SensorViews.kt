@@ -71,8 +71,8 @@ fun SensorStatusCard(
     KCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("SENSOR", style = MaterialTheme.typography.labelMedium, color = Kin.Muted)
                 Text(status.title, style = MaterialTheme.typography.titleMedium)
+                Text("Arm sensor", style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
             }
             Spacer(Modifier.width(8.dp))
             if (status.level == StatusLevel.BUSY) {
@@ -114,6 +114,7 @@ fun StrapGuide(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
+    val palette = Kin.palette
     val description =
         if (wifi) {
             "Strap guide: the Wi-Fi sensor goes on the outside of the upper arm, midway between shoulder and elbow."
@@ -127,12 +128,12 @@ fun StrapGuide(
                 .height(220.dp)
                 .semantics { contentDescription = description },
         ) {
-            drawRoundRect(Kin.Deep, cornerRadius = CornerRadius(14.dp.toPx()))
+            drawRoundRect(palette.raised, cornerRadius = CornerRadius(14.dp.toPx()))
             val u = size.height * 0.2f
             val s = side.sign.toFloat()
             val cx = size.width / 2f
             val shoulderY = size.height * 0.3f
-            drawCircle(Kin.Body, radius = u * 0.38f, center = Offset(cx, shoulderY - u * 0.72f))
+            drawCircle(palette.body, radius = u * 0.38f, center = Offset(cx, shoulderY - u * 0.72f))
             val torso =
                 Path().apply {
                     moveTo(cx - u * 0.8f, shoulderY)
@@ -141,14 +142,14 @@ fun StrapGuide(
                     lineTo(cx - u * 0.58f, shoulderY + u * 2.7f)
                     close()
                 }
-            drawPath(torso, Kin.Body)
+            drawPath(torso, palette.body)
             // The other arm, at rest.
             val otherShoulder = Offset(cx - s * u * 0.92f, shoulderY + u * 0.12f)
             val otherElbow = Offset(otherShoulder.x - s * u * 0.2f, shoulderY + u * 1.45f)
-            limb(otherShoulder, otherElbow, u * 0.32f, Kin.Body)
-            limb(otherElbow, Offset(otherElbow.x - s * u * 0.1f, shoulderY + u * 2.6f), u * 0.27f, Kin.Body)
+            limb(otherShoulder, otherElbow, u * 0.32f, palette.body)
+            limb(otherElbow, Offset(otherElbow.x - s * u * 0.1f, shoulderY + u * 2.6f), u * 0.27f, palette.body)
             // The measured arm.
-            val armColor = Color(0xFF4F6B7A)
+            val armColor = palette.body
             val shoulder = Offset(cx + s * u * 0.92f, shoulderY + u * 0.12f)
             val elbow = Offset(shoulder.x + s * u * 0.2f, shoulderY + u * 1.45f)
             val wrist = Offset(elbow.x + s * u * 0.1f, shoulderY + u * 2.6f)
@@ -156,15 +157,15 @@ fun StrapGuide(
             limb(elbow, wrist, u * 0.29f, armColor)
             drawCircle(armColor, radius = u * 0.17f, center = Offset(wrist.x, wrist.y + u * 0.18f))
 
-            val letter = TextStyle(color = Kin.Deep, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            val letter = TextStyle(color = palette.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             val a = Offset((shoulder.x + elbow.x) / 2f + s * u * 0.2f, (shoulder.y + elbow.y) / 2f)
-            sensor(a, Size(u * 0.42f, u * 0.56f), Kin.Accent, dashed = false)
+            sensor(a, Size(u * 0.42f, u * 0.56f), palette.primary, dashed = false, strap = palette.faint, well = palette.raised)
             val aText = measurer.measure(if (wifi) "W" else "A", letter)
             drawText(aText, topLeft = a - Offset(aText.size.width / 2f, aText.size.height / 2f))
             if (!wifi) {
                 val b = Offset(elbow.x + (wrist.x - elbow.x) * 0.8f + s * u * 0.16f, elbow.y + (wrist.y - elbow.y) * 0.8f)
-                sensor(b, Size(u * 0.4f, u * 0.5f), Kin.Warn, dashed = true)
-                val bText = measurer.measure("B", letter.copy(color = Kin.Warn))
+                sensor(b, Size(u * 0.4f, u * 0.5f), palette.attention, dashed = true, strap = palette.faint, well = palette.raised)
+                val bText = measurer.measure("B", letter.copy(color = palette.attention))
                 drawText(bText, topLeft = b - Offset(bText.size.width / 2f, bText.size.height / 2f))
             }
         }
@@ -177,7 +178,7 @@ fun StrapGuide(
         Text(
             "A caregiver can help. Straps should be snug, not tight. Seat the patient upright. Recalibrate whenever the straps move.",
             style = MaterialTheme.typography.bodySmall,
-            color = Kin.Muted,
+            color = palette.muted,
         )
     }
 }
@@ -207,13 +208,15 @@ private fun DrawScope.sensor(
     box: Size,
     color: Color,
     dashed: Boolean,
+    strap: Color,
+    well: Color,
 ) {
     val topLeft = center - Offset(box.width / 2f, box.height / 2f)
     val radius = CornerRadius(4.dp.toPx())
     // The strap around the arm, under the sensor.
-    drawLine(Kin.Faint, Offset(topLeft.x - box.width * 0.6f, center.y), Offset(topLeft.x + box.width * 1.6f, center.y), strokeWidth = 2.dp.toPx())
+    drawLine(strap, Offset(topLeft.x - box.width * 0.6f, center.y), Offset(topLeft.x + box.width * 1.6f, center.y), strokeWidth = 2.dp.toPx())
     if (dashed) {
-        drawRoundRect(Kin.Deep, topLeft, box, radius)
+        drawRoundRect(well, topLeft, box, radius)
         drawRoundRect(color.copy(alpha = 0.18f), topLeft, box, radius)
         drawRoundRect(color, topLeft, box, radius, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))))
     } else {

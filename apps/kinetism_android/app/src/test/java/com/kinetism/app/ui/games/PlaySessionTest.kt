@@ -215,7 +215,7 @@ class PlaySessionTest {
         // Held there after "Go", the rep starts.
         play(arm, session, 3.5)
         assertEquals(1, round.rep)
-        assertTrue(session.hud.progress.startsWith("Rep 1/2"), session.hud.progress)
+        assertEquals(0 to 2, session.hud.repDone to session.hud.repTotal, "the tally: none of the two reps done yet")
     }
 
     @Test
@@ -265,5 +265,26 @@ class PlaySessionTest {
         assertEquals(PlayStage.BRIEFING, session.stage, "back to the briefing to calibrate again")
         assertNull(session.game)
         assertEquals(spec, session.spec, "the briefing is for the same exercise")
+    }
+
+    @Test
+    fun itHurtsStopsTheRoundUnsavedAndTheBriefingSaysToRest() {
+        val arm = calibratedArm(Side.RIGHT)
+        val session = session(arm, isDemo = true)
+        val spec = RoundSpec(GameLevel.PNF_D1, Side.RIGHT, null, 2, item("pnf_d1", 2), warmup = false)
+        session.start(spec)
+        session.autoPlay = true
+        play(arm, session, 6.0)
+        session.togglePause()
+        session.stopForPain()
+        assertEquals(PlayStage.BRIEFING, session.stage)
+        assertNull(session.game)
+        assertNull(session.result)
+        assertTrue(saved.isEmpty(), "a round stopped for pain is never saved")
+        assertTrue(session.stoppedForPain)
+        assertEquals(PAIN_LINE, spoken.last())
+        session.start(spec)
+        assertFalse(session.stoppedForPain, "the next round clears the advice")
+        assertEquals(PlayStage.PLAYING, session.stage)
     }
 }

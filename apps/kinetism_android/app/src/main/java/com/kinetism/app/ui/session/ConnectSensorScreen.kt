@@ -27,8 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -46,6 +46,7 @@ import com.kinetism.ui.components.SecondaryButton
 import com.kinetism.ui.components.SectionHeader
 import com.kinetism.ui.components.Tone
 import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.KinType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.kinetism.app.settings.Settings as AppSettings
@@ -215,8 +216,7 @@ fun ConnectSensorScreen(
             Text("This phone's address", style = MaterialTheme.typography.labelMedium, color = Kin.Muted)
             Text(
                 if (ips.isEmpty()) "No network address yet" else ips.joinToString("\n"),
-                style = MaterialTheme.typography.titleMedium,
-                fontFamily = FontFamily.Monospace,
+                style = KinType.mono.copy(fontSize = 20.sp, lineHeight = 26.sp),
             )
             Text(udpHostHint(ips, settings.udpPort), style = MaterialTheme.typography.bodyMedium)
             Text(

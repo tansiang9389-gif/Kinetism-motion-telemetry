@@ -9,7 +9,7 @@ import com.kinetism.app.ui.progress.shortDate
 import com.kinetism.domain.clinical.Movement
 import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.model.UNLOCK_SCORE_PERCENT
-import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.Palettes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -85,7 +85,7 @@ data class Bar(
     val value: Int,
 )
 
-/** Print colours (ARGB) on white paper; grade colours are the app's `Kin.gradeColor`. */
+/** Print colours (ARGB) on white paper; grade colours are the White palette's ink ramp. */
 object PrintColors {
     val INK: Int = 0xFF1B2328.toInt()
     val MUTED: Int = 0xFF4F5D65.toInt()
@@ -97,7 +97,7 @@ object PrintColors {
     val SHOULDER: Int = 0xFF0B7D6C.toInt()
     val ELBOW: Int = 0xFFC8640A.toInt()
 
-    fun grade(grade: Int): Int = Kin.gradeColor(grade).toArgb()
+    fun grade(grade: Int): Int = Palettes.Light.gradeColor(grade).toArgb()
 
     fun movement(movement: Movement): Int = when (movement) {
         Movement.SHOULDER_ABDUCTION -> SHOULDER

@@ -23,7 +23,6 @@ import com.kinetism.domain.game.Stage
 import com.kinetism.domain.game.pnf3d.Frame
 import com.kinetism.domain.game.pnf3d.RepResult
 import com.kinetism.domain.game.pnf3d.Round3d
-import com.kinetism.domain.game.starsFor
 import com.kinetism.domain.kinematics.ArmSkeleton
 import com.kinetism.domain.kinematics.OrbitCamera
 import com.kinetism.domain.kinematics.skeletonWithHand
@@ -141,25 +140,25 @@ data class RoundResult(
     val clientId: String?,
 )
 
-/** Everything the HUD shows; replaced only when something visible changed. */
+/** Everything the quiet HUD shows; replaced only when something visible changed. */
 @Immutable
 data class HudState(
     val countdown: Int? = null,
     val playing: Boolean = false,
     val finished: Boolean = false,
-    val points: Long = 0,
-    val progress: String = "",
-    val score: String = "",
-    val stars: Int = 0,
-    val combo: Int = 0,
     val instruction: String = "",
     val feedback: List<String> = emptyList(),
     val hold: String? = null,
     val tracking: String? = null,
     val waiting: Boolean = false,
-    val shoulder: String? = null,
     val calibrated: Boolean = true,
     val simulated: Boolean = false,
+    /** Reps done and prescribed (the tally); 0 of 0 when the mode has none. */
+    val repDone: Int = 0,
+    val repTotal: Int = 0,
+    /** Live shoulder angle and this round's best, when the arm is tracked. */
+    val shoulderDeg: Int? = null,
+    val bestDeg: Int? = null,
 )
 
 /** Time constant of the drawn arm's smoothing (desktop `SMOOTHING_SECONDS`); scoring uses raw data. */
@@ -174,6 +173,9 @@ private const val AUTO_TRACE_SPEED = 0.35
 private val REST_HAND = Vec3(0.0, 0.05, -0.99)
 private val DEFAULT_ANCHOR = Vec3(0.0, 0.55, -0.25)
 private const val GOLD = 0xFFFFD54F.toInt()
+
+/** Spoken when the patient stops a round because it hurts. */
+const val PAIN_LINE = "Stopping now. Rest your arm, and tell your physiotherapist if it keeps hurting."
 private const val WHITE = 0xFFFFFFFF.toInt()
 private const val ACCENT = 0xFF57DBC4.toInt()
 
@@ -202,6 +204,9 @@ class PlaySession(
 
     /** The physiotherapist confirmed being present (supervised resistance; covers one round). */
     var supervisorConfirmed by mutableStateOf(false)
+
+    /** The last round ended with "It hurts, stop now": the briefing tells the patient to rest. */
+    var stoppedForPain by mutableStateOf(false)
     var result by mutableStateOf<RoundResult?>(null)
         private set
     var hud by mutableStateOf(HudState())
@@ -238,7 +243,6 @@ class PlaySession(
 
     private var simulatorUsed = false
     private var lastResumed = 0
-    private var combo = 0
     private var feedback: List<String> = emptyList()
     private var feedbackLeft = 0.0
     private var feedbackVersion = 0
@@ -279,10 +283,10 @@ class PlaySession(
             endRound()
             return
         }
+        stoppedForPain = false
         game = buildGame(spec)
         simulatorUsed = false
         lastResumed = env.arm.state.value.resumedCount
-        combo = 0
         feedback = emptyList()
         feedbackLeft = 0.0
         feedbackVersion++
@@ -311,6 +315,18 @@ class PlaySession(
         speaker?.stop()
         effects.clear()
         trail.clear()
+    }
+
+    /**
+     * "It hurts, stop now" (pause sheet): the round ends at once and is not saved, the voice says
+     * to rest, and the briefing shows the safety advice. No confirmation: stopping for pain is
+     * one tap once paused.
+     */
+    fun stopForPain() {
+        if (game == null || result != null) return
+        endRound()
+        stoppedForPain = true
+        voice.say(PAIN_LINE, true)
     }
 
     /**
@@ -516,10 +532,6 @@ class PlaySession(
                     effects.burst(it, GOLD)
                     effects.popup(it + Vec3(0.0, 0.0, 0.14), "TOP!", GOLD, false)
                 }
-            }
-
-            is GameEvent.RepDone -> {
-                combo = if (event.clean) combo + 1 else 0
             }
 
             is GameEvent.Apple3dDone -> {
@@ -758,10 +770,6 @@ class PlaySession(
             },
         )
         put(countdown ?: -1)
-        put(game.points().toInt())
-        put(safeRound(game.scorePercent()))
-        put(game.stars())
-        put(combo)
         put(feedbackVersion)
         put(shoulderDeg)
         put(safeRound(game.maxElevation))
@@ -804,6 +812,7 @@ class PlaySession(
         if (same) return
         hudKey.copyInto(lastHudKey)
         val playing = stage == Stage.Playing
+        val tally = repTally(game)
         val hold =
             (game.mode as? Mode.Reach)?.round?.takeIf { playing && it.kind == ReachKind.ISOMETRIC }?.let {
                 String.format(Locale.ROOT, "Held %.1f of %.0f seconds", it.hold, it.kind.holdSeconds())
@@ -813,22 +822,17 @@ class PlaySession(
                 countdown = countdown,
                 playing = playing,
                 finished = stage == Stage.Finished,
-                points = game.points(),
-                progress = progressText(game),
-                score = "Score ${percentText(game.scorePercent())}",
-                stars = starsFor(game.finalScore()),
-                combo = combo,
                 instruction = if (playing) instructionText(game) else "",
                 feedback = feedback,
                 hold = hold,
                 tracking = if (playing) trackingMessage(live, game.mode) else null,
                 waiting = !live.hasLiveData,
-                shoulder =
-                shoulderDeg.takeIf { it != Int.MIN_VALUE }?.let {
-                    "Shoulder $it°  ·  best ${safeRound(game.maxElevation)}°"
-                },
                 calibrated = live.isCalibrated,
                 simulated = live.simulated,
+                repDone = tally.first,
+                repTotal = tally.second,
+                shoulderDeg = shoulderDeg.takeIf { it != Int.MIN_VALUE },
+                bestDeg = safeRound(game.maxElevation).takeIf { shoulderDeg != Int.MIN_VALUE },
             )
     }
 }

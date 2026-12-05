@@ -60,7 +60,8 @@ fun BodyMap(
     onSelect: ((Muscle) -> Unit)? = null,
 ) {
     val measurer = rememberTextMeasurer()
-    val label = TextStyle(color = Kin.Faint, fontSize = 12.sp)
+    val palette = Kin.palette
+    val label = TextStyle(color = palette.faint, fontSize = 12.sp)
     val summary =
         Muscle.entries.joinToString("; ") { m ->
             val g = grades[m]
@@ -85,10 +86,10 @@ fun BodyMap(
                 },
             ),
     ) {
-        drawRoundRect(Kin.Deep, cornerRadius = CornerRadius(14f * density))
+        drawRoundRect(palette.raised, cornerRadius = CornerRadius(14f * density))
         for (front in listOf(true, false)) {
             val geo = panel(size, front)
-            silhouette(geo)
+            silhouette(geo, palette.silhouette)
             val (l, r) = if (front) "R" to "L" else "L" to "R"
             listOf(0.2f to l, 0.8f to r).forEach { (x, t) ->
                 val text = measurer.measure(t, label.copy(fontSize = 14.sp))
@@ -107,18 +108,18 @@ fun BodyMap(
                     val gameOnly = shape.muscle.gradedBy() == null
                     val fill =
                         when {
-                            !affected -> Kin.Unaffected
-                            grade != null -> Kin.gradeColor(grade)
-                            gameOnly -> Kin.Accent.copy(alpha = 0.35f)
-                            else -> Kin.NoData
+                            !affected -> palette.unaffected
+                            grade != null -> palette.gradeColor(grade)
+                            gameOnly -> palette.primary.copy(alpha = 0.35f)
+                            else -> palette.noData
                         }
                     val topLeft = center - Offset(radius.width, radius.height)
                     val box = Size(radius.width * 2, radius.height * 2)
                     drawOval(fill, topLeft, box)
-                    if (affected && grade == null) drawOval(if (gameOnly) Kin.Accent else Kin.Faint, topLeft, box, style = Stroke(1.2f * density))
+                    if (affected && grade == null) drawOval(if (gameOnly) palette.primary else palette.faint, topLeft, box, style = Stroke(1.2f * density))
                     if (affected && selected == shape.muscle) {
                         val pad = 3f * density
-                        drawOval(Color.White, topLeft - Offset(pad, pad), Size(box.width + 2 * pad, box.height + 2 * pad), style = Stroke(2f * density))
+                        drawOval(palette.text, topLeft - Offset(pad, pad), Size(box.width + 2 * pad, box.height + 2 * pad), style = Stroke(2f * density))
                     }
                 }
             }
@@ -177,8 +178,10 @@ private fun DrawScope.bone(
     drawLine(color, a, b, strokeWidth = width, cap = StrokeCap.Round)
 }
 
-private fun DrawScope.silhouette(geo: PanelGeo) {
-    val c = Kin.Silhouette
+private fun DrawScope.silhouette(
+    geo: PanelGeo,
+    c: Color,
+) {
     val s = geo.scale
     drawCircle(c, radius = 0.07f * s, center = geo.to(0.5f, 0.12f))
     polygon(c, listOf(geo.to(0.30f, 0.245f), geo.to(0.70f, 0.245f), geo.to(0.63f, 0.62f), geo.to(0.37f, 0.62f)))

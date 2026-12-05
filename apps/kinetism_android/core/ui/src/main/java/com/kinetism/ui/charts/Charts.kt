@@ -67,7 +67,8 @@ fun LineChart(
     showLegend: Boolean = series.size > 1,
 ) {
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(color = Kin.Faint, fontSize = 11.sp)
+    val palette = Kin.palette
+    val labelStyle = TextStyle(color = palette.faint, fontSize = 11.sp)
     val allX = series.flatMap { s -> s.points.map { it.x } }
     val x0 = xMin ?: allX.minOrNull() ?: 0.0
     val x1 = (xMax ?: allX.maxOrNull() ?: 1.0).let { if (it <= x0) x0 + 1.0 else it }
@@ -80,7 +81,7 @@ fun LineChart(
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                 .semantics { contentDescription = description },
         ) {
-            drawRoundRect(Kin.Deep, cornerRadius = CornerRadius(14.dp.toPx()))
+            drawRoundRect(palette.raised, cornerRadius = CornerRadius(14.dp.toPx()))
             val left = 34.dp.toPx()
             val right = size.width - 10.dp.toPx()
             val top = 12.dp.toPx()
@@ -90,7 +91,7 @@ fun LineChart(
             fun py(y: Double) = (bottom - (y.coerceIn(yMin, y1) - yMin) / (y1 - yMin) * (bottom - top)).toFloat()
 
             for (t in yTicks) {
-                drawLine(Kin.SurfaceHi, Offset(left, py(t)), Offset(right, py(t)), strokeWidth = 1f)
+                drawLine(palette.guide, Offset(left, py(t)), Offset(right, py(t)), strokeWidth = 1f)
                 val text = measurer.measure(yTickLabel(t), labelStyle)
                 drawText(text, topLeft = Offset(left - text.size.width - 6.dp.toPx(), py(t) - text.size.height / 2f))
             }
@@ -101,13 +102,13 @@ fun LineChart(
             }
             if (threshold != null) {
                 val y = py(threshold)
-                drawLine(Kin.Warn.copy(alpha = 0.8f), Offset(left, y), Offset(right, y), strokeWidth = 1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+                drawLine(palette.attention.copy(alpha = 0.8f), Offset(left, y), Offset(right, y), strokeWidth = 1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
                 if (thresholdLabel != null) {
-                    val text = measurer.measure(thresholdLabel, labelStyle.copy(color = Kin.Warn))
+                    val text = measurer.measure(thresholdLabel, labelStyle.copy(color = palette.attention))
                     drawText(text, topLeft = Offset(right - text.size.width, y - text.size.height - 2.dp.toPx()))
                 }
             }
-            for (s in series) drawSeries(s, ::px, ::py)
+            for (s in series) drawSeries(s, ::px, ::py, palette.raised)
         }
         if (showLegend) {
             Spacer(Modifier.height(8.dp))
@@ -127,6 +128,7 @@ private fun DrawScope.drawSeries(
     s: Series,
     px: (Double) -> Float,
     py: (Double) -> Float,
+    hole: Color,
 ) {
     if (s.points.isEmpty()) return
     val sorted = s.points.sortedBy { it.x }
@@ -137,7 +139,7 @@ private fun DrawScope.drawSeries(
     }
     if (s.showDots) {
         for (p in sorted) {
-            drawCircle(Kin.Deep, radius = 5.dp.toPx(), center = Offset(px(p.x), py(p.y)))
+            drawCircle(hole, radius = 5.dp.toPx(), center = Offset(px(p.x), py(p.y)))
             drawCircle(s.color, radius = 3.5.dp.toPx(), center = Offset(px(p.x), py(p.y)))
         }
     }
@@ -163,7 +165,8 @@ fun DailyGrid(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(color = Kin.Muted, fontSize = 11.sp)
+    val palette = Kin.palette
+    val labelStyle = TextStyle(color = palette.muted, fontSize = 11.sp)
     val days = dayLabels.size.coerceAtLeast(1)
     Canvas(
         modifier
@@ -181,17 +184,17 @@ fun DailyGrid(
             for (d in 0 until days) {
                 val grade = row.grades.getOrNull(d)
                 val x = labelWidth + d * cell
-                val color = grade?.let(Kin::gradeColor) ?: Kin.NoData.copy(alpha = 0.45f)
+                val color = grade?.let(palette::gradeColor) ?: palette.noData.copy(alpha = 0.45f)
                 drawRoundRect(color, topLeft = Offset(x + 1.5f, y + 3f), size = Size(cell - 3f, rowHeight - 6f), cornerRadius = CornerRadius(4.dp.toPx()))
                 if ((row.games.getOrNull(d) ?: 0) > 0) {
-                    drawCircle(Kin.Text, radius = 2.5.dp.toPx(), center = Offset(x + cell / 2f, y + rowHeight - 7.dp.toPx()))
+                    drawCircle(palette.text, radius = 2.5.dp.toPx(), center = Offset(x + cell / 2f, y + rowHeight - 7.dp.toPx()))
                 }
             }
         }
         val labelY = rows.size * rowHeight + 4.dp.toPx()
         dayLabels.forEachIndexed { d, label ->
             if (label.isNotEmpty()) {
-                val text = measurer.measure(label, labelStyle.copy(color = Kin.Faint, fontSize = 10.sp))
+                val text = measurer.measure(label, labelStyle.copy(color = palette.faint, fontSize = 10.sp))
                 drawText(text, topLeft = Offset(labelWidth + d * cell + (cell - text.size.width) / 2f, labelY))
             }
         }
@@ -206,9 +209,10 @@ fun ProgressBar(
     color: Color = Kin.Accent,
     heightDp: Int = 10,
 ) {
+    val palette = Kin.palette
     Canvas(modifier.fillMaxWidth().height(heightDp.dp)) {
         val r = CornerRadius(size.height / 2f)
-        drawRoundRect(Kin.SurfaceHi, cornerRadius = r)
+        drawRoundRect(palette.raised, cornerRadius = r)
         drawRoundRect(color, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height), cornerRadius = r)
     }
 }

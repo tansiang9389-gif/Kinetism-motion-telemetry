@@ -1,14 +1,17 @@
 package com.kinetism.app.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,10 +30,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kinetism.app.settings.EdgeLine
 import com.kinetism.data.repo.SyncState
 import com.kinetism.ui.components.Banner
 import com.kinetism.ui.components.Pill
@@ -45,7 +51,12 @@ val LocalDemo = compositionLocalOf { false }
 /** Exit the demo from anywhere (shown on the demo banner). */
 val LocalExitDemo = compositionLocalOf<(() -> Unit)?> { null }
 
+const val EDGE_LINE_TAG = "edge-line"
+
 val LocalSnackbar = compositionLocalOf { SnackbarHostState() }
+
+/** The patient's opt-in line for one-sided neglect (Settings); physiotherapist screens never show it. */
+val LocalEdgeLine = compositionLocalOf { EdgeLine.OFF }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +106,19 @@ fun KScaffold(
             ) {
                 DemoBanner()
                 content()
+            }
+            val edge = LocalEdgeLine.current
+            if (edge != EdgeLine.OFF) {
+                // A scanning anchor: decorative, so screen readers skip it. Left means the
+                // physical left, also in right-to-left languages.
+                Box(
+                    Modifier
+                        .align(if (edge == EdgeLine.LEFT) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+                        .fillMaxHeight()
+                        .width(6.dp)
+                        .background(Kin.Accent)
+                        .testTag(EDGE_LINE_TAG),
+                )
             }
         }
     }

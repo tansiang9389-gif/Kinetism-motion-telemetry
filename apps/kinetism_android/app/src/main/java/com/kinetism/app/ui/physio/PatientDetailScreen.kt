@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
@@ -86,6 +85,7 @@ import com.kinetism.ui.components.SectionHeader
 import com.kinetism.ui.components.StatTile
 import com.kinetism.ui.components.Tone
 import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.KinType
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -851,7 +851,7 @@ private fun InviteCodeDialog(
                     Text(
                         formatted,
                         Modifier.padding(14.dp),
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.sp),
+                        style = KinType.mono.copy(fontSize = 22.sp, letterSpacing = 1.sp),
                         color = Kin.Accent,
                     )
                 }

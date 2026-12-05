@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -23,6 +24,7 @@ import com.kinetism.app.ui.auth.AuthFlow
 import com.kinetism.app.ui.auth.ClaimInviteScreen
 import com.kinetism.app.ui.common.KScaffold
 import com.kinetism.app.ui.common.LocalDemo
+import com.kinetism.app.ui.common.LocalEdgeLine
 import com.kinetism.app.ui.common.LocalExitDemo
 import com.kinetism.app.ui.games.PlayScreen
 import com.kinetism.app.ui.nav.AssessRoute
@@ -173,6 +175,19 @@ private fun PatientApp(
         }
         if (deepLink.target != null) deepLink.handled()
     }
+    val appearance by deps.container.appearance.prefsFlow.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalEdgeLine provides appearance.edgeLine) {
+        PatientNavHost(nav, deps, actions, signOut)
+    }
+}
+
+@Composable
+private fun PatientNavHost(
+    nav: NavHostController,
+    deps: PatientDeps,
+    actions: PatientNav,
+    signOut: () -> Unit,
+) {
     NavHost(nav, startDestination = PatientHomeRoute) {
         composable<PatientHomeRoute> { PatientHomeScreen(deps, actions) }
         composable<ConnectSensorRoute> { ConnectSensorScreen(deps, onBack = actions.back, onConnected = actions.back) }

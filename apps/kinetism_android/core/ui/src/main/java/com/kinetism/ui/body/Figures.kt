@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -51,9 +52,10 @@ fun ArmFigure(
     showArc: Boolean = true,
 ) {
     val measurer = rememberTextMeasurer()
+    val palette = Kin.palette
     val description = elevationDeg?.let { "Live ${side.label.lowercase()} arm, ${it.toInt()} degrees from the side" } ?: "Arm figure, waiting for sensor data"
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
-        drawRoundRect(Kin.Deep, cornerRadius = CornerRadius(14.dp.toPx()))
+        drawRoundRect(palette.raised, cornerRadius = CornerRadius(14.dp.toPx()))
         val unit = minOf(size.height, size.width * 0.9f) * 0.36f
         val s = side.sign.toFloat()
         val cx = size.width / 2f
@@ -61,7 +63,7 @@ fun ArmFigure(
         val other = Offset(cx - s * unit * 0.32f, shoulder.y)
         val neck = Offset(cx, shoulder.y - unit * 0.08f)
         val hipY = shoulder.y + unit * 1.15f
-        drawCircle(Kin.Body, radius = unit * 0.2f, center = Offset(neck.x, neck.y - unit * 0.28f))
+        drawCircle(palette.body, radius = unit * 0.2f, center = Offset(neck.x, neck.y - unit * 0.28f))
         val torso =
             Path().apply {
                 moveTo(other.x, other.y)
@@ -70,9 +72,9 @@ fun ArmFigure(
                 lineTo(cx - s * unit * 0.24f, hipY)
                 close()
             }
-        drawPath(torso, Kin.Body)
-        bone(other, Offset(other.x, other.y + unit * 0.55f), unit * 0.11f, Kin.Body)
-        bone(Offset(other.x, other.y + unit * 0.55f), Offset(other.x, other.y + unit), unit * 0.1f, Kin.Body)
+        drawPath(torso, palette.body)
+        bone(other, Offset(other.x, other.y + unit * 0.55f), unit * 0.11f, palette.body)
+        bone(Offset(other.x, other.y + unit * 0.55f), Offset(other.x, other.y + unit), unit * 0.1f, palette.body)
 
         fun toScreen(p: Pt) = Offset(shoulder.x + p.x.toFloat() * unit, shoulder.y - p.y.toFloat() * unit)
         val e = elbow?.let(::toScreen) ?: Offset(shoulder.x, shoulder.y + unit * 0.55f)
@@ -86,16 +88,16 @@ fun ArmFigure(
                 val p = Offset(shoulder.x + s * sin(a) * radius, shoulder.y + cos(a) * radius)
                 if (i == 0) arc.moveTo(p.x, p.y) else arc.lineTo(p.x, p.y)
             }
-            drawPath(arc, Kin.Accent, style = Stroke(3.dp.toPx()))
+            drawPath(arc, palette.primary, style = Stroke(3.dp.toPx()))
             val mid = sweep * 0.5f
-            val text = measurer.measure("${elevationDeg.toInt()}°", TextStyle(color = Kin.Accent, fontSize = 18.sp))
+            val text = measurer.measure("${elevationDeg.toInt()}°", TextStyle(color = palette.primary, fontSize = 18.sp))
             val at = Offset(shoulder.x + s * sin(mid) * radius * 1.35f, shoulder.y + cos(mid) * radius * 1.35f)
             drawText(text, topLeft = at - Offset(text.size.width / 2f, text.size.height / 2f))
         }
-        bone(shoulder, e, unit * 0.12f, Kin.Accent)
-        bone(e, h, unit * 0.11f, Color(0xFF8FEFDC))
-        drawCircle(Color.White, radius = unit * 0.075f, center = h)
-        val caption = measurer.measure("${side.label} arm · mirror view", TextStyle(color = Kin.Faint, fontSize = 12.sp))
+        bone(shoulder, e, unit * 0.12f, palette.primary)
+        bone(e, h, unit * 0.11f, lerp(palette.primary, palette.text, 0.35f))
+        drawCircle(palette.text, radius = unit * 0.075f, center = h)
+        val caption = measurer.measure("${side.label} arm · mirror view", TextStyle(color = palette.faint, fontSize = 12.sp))
         drawText(caption, topLeft = Offset(size.width - caption.size.width - 10.dp.toPx(), 8.dp.toPx()))
     }
 }
@@ -109,16 +111,17 @@ fun CalibrationPose(
     height: Dp = 170.dp,
 ) {
     val measurer = rememberTextMeasurer()
+    val palette = Kin.palette
     val label = if (step == 1) "1  Arm relaxed at side" else "2  Arm forward, elbow straight"
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = "Calibration pose $label" }) {
-        drawRoundRect(Kin.Deep, cornerRadius = CornerRadius(14.dp.toPx()))
-        val color = if (active) Kin.Accent else Kin.Faint
+        drawRoundRect(palette.raised, cornerRadius = CornerRadius(14.dp.toPx()))
+        val color = if (active) palette.primary else palette.faint
         val u = size.height * 0.22f
         val c = Offset(size.width / 2f - u * 0.3f, size.height * 0.3f)
-        drawCircle(Kin.Body, radius = u * 0.32f, center = Offset(c.x, c.y - u * 0.55f))
-        bone(c, Offset(c.x, c.y + u * 1.6f), u * 0.28f, Kin.Body)
-        bone(Offset(c.x, c.y + u * 1.6f), Offset(c.x + u, c.y + u * 1.6f), u * 0.22f, Kin.Body)
-        bone(Offset(c.x + u, c.y + u * 1.6f), Offset(c.x + u, c.y + u * 2.5f), u * 0.2f, Kin.Body)
+        drawCircle(palette.body, radius = u * 0.32f, center = Offset(c.x, c.y - u * 0.55f))
+        bone(c, Offset(c.x, c.y + u * 1.6f), u * 0.28f, palette.body)
+        bone(Offset(c.x, c.y + u * 1.6f), Offset(c.x + u, c.y + u * 1.6f), u * 0.22f, palette.body)
+        bone(Offset(c.x + u, c.y + u * 1.6f), Offset(c.x + u, c.y + u * 2.5f), u * 0.2f, palette.body)
         val (elbow, hand) =
             if (step == 1) {
                 Offset(c.x, c.y + u * 0.95f) to Offset(c.x, c.y + u * 1.8f)

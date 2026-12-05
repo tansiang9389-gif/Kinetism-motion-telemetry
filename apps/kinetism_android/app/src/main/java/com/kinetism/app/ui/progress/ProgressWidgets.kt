@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import com.kinetism.domain.clinical.Movement
 import com.kinetism.domain.clinical.mmtTitle
 import com.kinetism.domain.model.GameLevel
 import com.kinetism.domain.model.UNLOCK_SCORE_PERCENT
+import com.kinetism.ui.charts.AngleFan
 import com.kinetism.ui.charts.ChartPoint
 import com.kinetism.ui.charts.LineChart
 import com.kinetism.ui.charts.Series
@@ -38,6 +40,8 @@ import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.SectionHeader
 import com.kinetism.ui.components.Tone
 import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.KinType
+import kotlin.math.roundToInt
 
 /* Building blocks shared by the patient and physiotherapist progress views. */
 
@@ -81,6 +85,9 @@ internal fun ChartLegend(items: List<Pair<Color, String>>) {
     }
 }
 
+/** At most this many measurements in the angle fan, so its lines stay apart. */
+private const val FAN_LINES = 8
+
 /** Body map colours: MMT grades 0-5, no data, and muscles trained only in games. */
 @Composable
 internal fun GradeLegend() {
@@ -92,30 +99,25 @@ internal fun DraftPill() {
     Pill(DRAFT_LABEL, tone = Tone.WARN)
 }
 
+@Composable
+@ReadOnlyComposable
 internal fun changeColor(trend: Trend): Color = when (trend) {
     Trend.UP -> Kin.Good
     Trend.DOWN -> Kin.Warn
     Trend.SAME, Trend.FIRST -> Kin.Muted
 }
 
+@Composable
+@ReadOnlyComposable
 internal fun movementColor(movement: Movement): Color = when (movement) {
     Movement.SHOULDER_ABDUCTION -> Kin.Accent
     Movement.ELBOW_FLEXION -> Kin.Magnitude
 }
 
-private val LEVEL_COLORS =
-    listOf(
-        Color(0xFFFF6B6B),
-        Color(0xFF6BD36B),
-        Color(0xFFFFD54F),
-        Color(0xFF5FA8FF),
-        Color(0xFFC792EA),
-        Color(0xFFFF9E64),
-        Color(0xFF57DBC4),
-        Color(0xFFF78FB3),
-    )
-
-internal fun levelColor(level: GameLevel?): Color = level?.let { LEVEL_COLORS[it.index % LEVEL_COLORS.size] } ?: Kin.Muted
+/** One line colour per game level, from the palette's series (valid on black and on white). */
+@Composable
+@ReadOnlyComposable
+internal fun levelColor(level: GameLevel?): Color = level?.let { Kin.palette.series[it.index % Kin.palette.series.size] } ?: Kin.Muted
 
 /**
  * At large font sizes the chart's axis labels no longer fit its fixed label margins, so
@@ -172,6 +174,26 @@ internal fun RomTrendCard(model: ProgressModel) {
             Text("No measurements in the last $TREND_DAYS days.", style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
         } else {
             val series = byMovement.map { (m, pts) -> Series(pts.map { ChartPoint(model.timeOffset(it.at), it.degrees) }, movementColor(m), m.label) }
+            byMovement[Movement.SHOULDER_ABDUCTION]?.let { pts ->
+                val fan = pts.map { it.degrees.coerceIn(0.0, 180.0) }.takeLast(FAN_LINES)
+                val newest = fan.last().roundToInt()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Shoulder lift", style = MaterialTheme.typography.titleMedium, color = Kin.Accent)
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("$newest", style = KinType.metric, color = Kin.Accent)
+                            Text("°", style = KinType.metricSmall, color = Kin.Accent, modifier = Modifier.padding(bottom = 4.dp))
+                        }
+                        Text("One line per measurement: the first dashed, the newest bold. Higher line, higher arm.", style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
+                    }
+                    AngleFan(
+                        "Shoulder lift: ${fan.size} measurements, the newest $newest degrees. 0 degrees is the arm down, 90 is level with the shoulder.",
+                        radius = 70.dp,
+                        history = fan,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
             LineChart(
                 series = series,
                 yMin = 0.0,

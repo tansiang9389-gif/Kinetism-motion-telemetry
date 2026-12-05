@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
@@ -42,21 +43,25 @@ import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.clinical.mmtTitle
 import com.kinetism.domain.plans.PlanStatus
 import com.kinetism.domain.sensor.Source
-import com.kinetism.ui.charts.ProgressBar
+import com.kinetism.ui.charts.AngleFan
 import com.kinetism.ui.components.Banner
 import com.kinetism.ui.components.GradeBadge
 import com.kinetism.ui.components.KCard
+import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.PrimaryButton
 import com.kinetism.ui.components.QuietButton
 import com.kinetism.ui.components.SecondaryButton
 import com.kinetism.ui.components.SectionHeader
+import com.kinetism.ui.components.SegmentBar
 import com.kinetism.ui.components.Tone
 import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.KinType
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 /**
  * The patient's day (used with the caregiver): sync and sensor status, today's exercises from
@@ -74,10 +79,12 @@ fun PatientHomeScreen(
     val planFlow = remember(repository, patient.id) { repository.plans(patient.id) }
     val sessionFlow = remember(repository, patient.id) { repository.gameSessions(patient.id) }
     val assessmentFlow = remember(repository, patient.id) { repository.assessments(patient.id) }
+    val measurementFlow = remember(repository, patient.id) { repository.measurements(patient.id) }
     val notificationFlow = remember(repository) { repository.notifications() }
     val planRows by planFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val sessions by sessionFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val assessments by assessmentFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val measurements by measurementFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val notifications by notificationFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val sync by repository.syncState.collectAsStateWithLifecycle()
     val outbox by repository.outboxItems.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -91,6 +98,7 @@ fun PatientHomeScreen(
     val affected = patient.affectedSide?.let(Side::fromKey)
     val unread = notifications.count { it.readAt == null }
     val streak = remember(sessions, today) { streakDays(sessionTimes(sessions), today, zone) }
+    val fan = remember(measurements, affected, zone) { shoulderFan(measurements, affected ?: Side.DEFAULT, zone) }
     val locale = LocalLocale.current.platformLocale
 
     KScaffold(
@@ -156,6 +164,8 @@ fun PatientHomeScreen(
             }
         }
 
+        ShoulderTile(fan)
+
         GradesCard(assessments, affected)
 
         KCard {
@@ -199,17 +209,21 @@ private fun TodayCard(
             val lines = remember(plan, sessions, today) { exerciseLines(plan, sessions, today, zone) }
             val done = lines.count { it.doneToday }
             SectionHeader("Today's exercises", eyebrow = "Plan version ${plan.version}")
-            Spacer(Modifier.height(6.dp))
-            Text("$done of ${lines.size} done today", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(6.dp))
-            ProgressBar(if (lines.isEmpty()) 0f else done.toFloat() / lines.size, color = Kin.Good)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("$done", style = KinType.metric, color = Kin.Good)
+                Spacer(Modifier.width(8.dp))
+                Text("of ${lines.size} exercises done today", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 6.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            SegmentBar(lines.size, done, description = "$done of ${lines.size} exercises done today")
             plan.validUntil?.let {
                 Spacer(Modifier.height(6.dp))
                 Text("Plan valid until ${formatDate(it, zone)}", style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
             }
             for (line in lines) {
                 Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = Kin.SurfaceHi)
+                HorizontalDivider(color = Kin.Hairline)
                 Spacer(Modifier.height(10.dp))
                 ExerciseItem(line, onPlay = { nav.toPlay(line.item.id) })
             }
@@ -264,11 +278,11 @@ private fun GradesCard(
                         Text("Not confirmed yet", style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
                     }
                     grades.provisional?.provisionalGrade?.let {
-                        Text(
-                            "Provisional estimate from your latest attempt: grade $it (automatic, not confirmed)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Kin.Faint,
-                        )
+                        Spacer(Modifier.height(4.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                            Pill("Estimate $it", tone = Tone.PENCIL)
+                            Text("your physio checks it", style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
+                        }
                     }
                 }
             }
@@ -279,5 +293,40 @@ private fun GradesCard(
             style = MaterialTheme.typography.bodySmall,
             color = Kin.Faint,
         )
+    }
+}
+
+/**
+ * Range of motion at a glance: the best shoulder lift on the last measuring day, the change over
+ * the days shown, and the angle fan (one line per day, newest bold). Hidden until a measurement.
+ */
+@Composable
+private fun ShoulderTile(fan: List<Double>) {
+    if (fan.isEmpty()) return
+    val best = fan.last().roundToInt()
+    val change = (fan.last() - fan.first()).roundToInt()
+    val trend =
+        when {
+            fan.size < 2 -> "Your latest best lift"
+            change > 0 -> "Up $change° over your last ${fan.size} measuring days"
+            change < 0 -> "Down ${-change}° over your last ${fan.size} measuring days"
+            else -> "Same as ${fan.size} measuring days ago"
+        }
+    KCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Shoulder lift", style = MaterialTheme.typography.titleMedium, color = Kin.Accent)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("$best", style = KinType.metric, color = Kin.Accent)
+                    Text("°", style = KinType.metricSmall, color = Kin.Accent, modifier = Modifier.padding(bottom = 4.dp))
+                }
+                Text(trend, style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
+            }
+            AngleFan(
+                "Shoulder lift: best $best degrees. $trend. 0 degrees is the arm down, 90 is level with the shoulder.",
+                radius = 58.dp,
+                history = fan,
+            )
+        }
     }
 }

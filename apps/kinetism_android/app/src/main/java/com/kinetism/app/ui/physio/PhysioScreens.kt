@@ -46,6 +46,7 @@ import com.kinetism.app.ui.PhysioDeps
 import com.kinetism.app.ui.PhysioNav
 import com.kinetism.app.ui.common.KScaffold
 import com.kinetism.app.ui.common.SyncPill
+import com.kinetism.app.ui.patient.firstName
 import com.kinetism.data.model.MeasurementRow
 import com.kinetism.data.repo.KinetismRepository
 import com.kinetism.data.repo.SyncState
@@ -138,10 +139,12 @@ fun PhysioHomeScreen(
             ) {
                 item(key = "greeting") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(greeting(now, zone), style = MaterialTheme.typography.labelMedium, color = Kin.Muted)
-                            Text(displayName(deps.profile.fullName).ifBlank { "Physiotherapist" }, style = MaterialTheme.typography.headlineSmall)
-                        }
+                        val name = firstName(deps.profile.fullName)
+                        Text(
+                            if (name.isBlank()) greeting(now, zone) else "${greeting(now, zone)}, $name",
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.weight(1f),
+                        )
                         Spacer(Modifier.width(8.dp))
                         SyncPill(sync, outbox.size, refresher::refresh)
                     }

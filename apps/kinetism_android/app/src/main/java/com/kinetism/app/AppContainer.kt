@@ -1,6 +1,7 @@
 package com.kinetism.app
 
 import android.content.Context
+import com.kinetism.app.settings.AppearanceStore
 import com.kinetism.app.settings.PrefsProfileCache
 import com.kinetism.app.settings.SettingsStore
 import com.kinetism.app.ui.session.LiveArms
@@ -70,6 +71,7 @@ class AppContainer(
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings = SettingsStore(context)
+    val appearance = AppearanceStore(context)
     val profileCache = PrefsProfileCache(context)
     val backendConfig = BackendConfig(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)
     val sensorHub: SensorHub by lazy { SensorHub(context, scope) }

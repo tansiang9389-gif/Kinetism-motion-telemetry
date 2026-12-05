@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -29,45 +33,55 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.KinType
 
-/** Rounded surface card used for every content block. */
+private val TileShape = RoundedCornerShape(24.dp)
+private val PillShape = RoundedCornerShape(50)
+
+/** A tile: the one content block. Depth comes from the surface step, never a shadow or border. */
 @Composable
 fun KCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     highlight: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = CardDefaults.cardColors(containerColor = Kin.Surface, contentColor = Kin.Text)
-    val border = if (highlight) BorderStroke(1.5.dp, Kin.Accent.copy(alpha = 0.7f)) else BorderStroke(1.dp, Kin.SurfaceHi)
-    val shape = RoundedCornerShape(18.dp)
+    val border = if (highlight) BorderStroke(2.dp, Kin.Accent) else null
     val inner: @Composable ColumnScope.() -> Unit = { Column(Modifier.padding(contentPadding), content = content) }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, border = border, content = inner)
+        Card(onClick = onClick, modifier = modifier, shape = TileShape, colors = colors, border = border, content = inner)
     } else {
-        Card(modifier = modifier, shape = shape, colors = colors, border = border, content = inner)
+        Card(modifier = modifier, shape = TileShape, colors = colors, border = border, content = inner)
     }
 }
 
-/** Upper-case label + large value, as in the original motion dashboard tiles. */
+/** A data field name in caps and a big tabular number, in the colour of what it measures. */
 @Composable
 fun StatTile(
     label: String,
@@ -77,31 +91,25 @@ fun StatTile(
     caption: String? = null,
     accent: Color? = null,
 ) {
-    val glow = accent?.let { Brush.linearGradient(listOf(it.copy(alpha = 0.16f), Kin.Surface)) }
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = Kin.Surface,
-        border = BorderStroke(1.dp, (accent ?: Kin.SurfaceHi).copy(alpha = if (accent != null) 0.5f else 1f)),
-    ) {
-        Column(
-            Modifier
-                .then(if (glow != null) Modifier.background(glow) else Modifier)
-                .padding(16.dp),
-        ) {
-            Text(label.uppercase(), style = MaterialTheme.typography.labelMedium, color = Kin.Muted)
+    Surface(modifier = modifier, shape = TileShape, color = Kin.Surface) {
+        Column(Modifier.padding(16.dp)) {
+            Text(label.uppercase(), style = KinType.label, color = Kin.Muted)
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(value, style = MaterialTheme.typography.headlineMedium, color = accent ?: Kin.Text, fontWeight = FontWeight.Bold)
+                Text(value, style = MaterialTheme.typography.displaySmall, color = accent ?: Kin.Text)
                 if (unit != null) {
                     Spacer(Modifier.width(4.dp))
-                    Text(unit, style = MaterialTheme.typography.titleMedium, color = Kin.Muted, modifier = Modifier.padding(bottom = 3.dp))
+                    Text(unit, style = MaterialTheme.typography.titleMedium, color = accent ?: Kin.Muted, modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
-            if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
+            if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
         }
     }
 }
 
+/**
+ * A heading with an optional context line ([eyebrow]) under it, in sentence case: capitals are
+ * harder to read with aphasia, and nothing sits above a heading.
+ */
 @Composable
 fun SectionHeader(
     title: String,
@@ -111,14 +119,14 @@ fun SectionHeader(
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            if (eyebrow != null) Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelMedium, color = Kin.Muted)
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            if (eyebrow != null) Text(eyebrow, style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
         }
         action?.invoke(this)
     }
 }
 
-/** Primary action: full width, 56 dp tall, easy to hit for an older caregiver. */
+/** The one teal action: a full-width 64 dp pill. Disabled, it turns into a quiet raised pill. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -131,22 +139,29 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Kin.Accent, contentColor = Kin.Deep),
+        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp),
+        shape = PillShape,
+        colors =
+        ButtonDefaults.buttonColors(
+            containerColor = Kin.Accent,
+            contentColor = Kin.OnPrimary,
+            disabledContainerColor = Kin.SurfaceHi,
+            disabledContentColor = Kin.Faint,
+        ),
     ) {
         if (loading) {
-            CircularProgressIndicator(Modifier.size(22.dp), color = Kin.Deep, strokeWidth = 2.5.dp)
+            CircularProgressIndicator(Modifier.size(22.dp), color = Kin.Faint, strokeWidth = 2.5.dp)
         } else {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
+                Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
             }
-            Text(text, style = MaterialTheme.typography.labelLarge)
+            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         }
     }
 }
 
+/** A raised pill for the second choice. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -155,19 +170,24 @@ fun SecondaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    OutlinedButton(
+    Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 52.dp),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Kin.Accent.copy(alpha = if (enabled) 0.6f else 0.25f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Kin.Accent),
+        shape = PillShape,
+        colors =
+        ButtonDefaults.buttonColors(
+            containerColor = Kin.SurfaceHi,
+            contentColor = Kin.Text,
+            disabledContainerColor = Kin.SurfaceHi,
+            disabledContentColor = Kin.Faint,
+        ),
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -183,35 +203,103 @@ fun QuietButton(
     }
 }
 
-enum class Tone(
-    val color: Color,
-) {
-    INFO(Kin.Accent),
-    WARN(Kin.Warn),
-    ERROR(Kin.Error),
-    GOOD(Kin.Good),
-    NEUTRAL(Kin.Muted),
+/** What a chip or banner means. Each carries a colour, an icon and, from the caller, a word. */
+enum class Tone {
+    /** Information, and the teal action colour. */
+    INFO,
+
+    /** Somebody needs to act (orange). */
+    WARN,
+
+    /** Stop: pain, errors (red). Never a low grade or a missed day. */
+    ERROR,
+
+    /** Done (plan green). */
+    GOOD,
+    NEUTRAL,
+
+    /** Only estimated by the app: dashed, grey. */
+    PENCIL,
+
+    /** Confirmed by the physiotherapist (lavender). */
+    INK,
+    ;
+
+    val color: Color
+        @Composable @ReadOnlyComposable
+        get() =
+            when (this) {
+                INFO -> Kin.Accent
+                WARN -> Kin.Warn
+                ERROR -> Kin.Error
+                GOOD -> Kin.Good
+                NEUTRAL -> Kin.Muted
+                PENCIL -> Kin.Pencil
+                INK -> Kin.Ink
+            }
+
+    val icon: ImageVector?
+        get() =
+            when (this) {
+                INFO -> Icons.Filled.Info
+                WARN, ERROR -> Icons.Filled.Warning
+                GOOD -> Icons.Filled.Check
+                NEUTRAL -> null
+                PENCIL -> Icons.Filled.Edit
+                INK -> Icons.Filled.CheckCircle
+            }
 }
 
-/** Small rounded label (status, sync, grade source). */
+/** A dashed outline for anything drawn in pencil (estimates, practice). */
+fun Modifier.dashedOutline(
+    color: Color,
+    width: Dp = 1.5.dp,
+): Modifier = drawBehind {
+    val stroke = width.toPx()
+    drawRoundRect(
+        color,
+        topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
+        size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+        cornerRadius = CornerRadius((size.height - stroke) / 2),
+        style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+    )
+}
+
+/** A 32 dp chip: icon and word in the tone's colour on its tint (pencil: dashed outline). */
 @Composable
 fun Pill(
     text: String,
     modifier: Modifier = Modifier,
     tone: Tone = Tone.NEUTRAL,
     onClick: (() -> Unit)? = null,
+    icon: ImageVector? = tone.icon,
 ) {
-    Surface(
-        modifier = modifier.then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(50),
-        color = tone.color.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, tone.color.copy(alpha = 0.45f)),
+    val color = tone.color
+    val background =
+        when (tone) {
+            Tone.PENCIL -> Color.Transparent
+            Tone.NEUTRAL -> Kin.SurfaceHi
+            // Opaque, so the text contrast is the same on the canvas, a tile or the 3D scene.
+            else -> Kin.palette.tinted(color)
+        }
+    Row(
+        modifier
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 32.dp)
+            .background(background, PillShape)
+            .then(if (tone == Tone.PENCIL) Modifier.dashedOutline(color) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = tone.color, style = MaterialTheme.typography.labelSmall)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, color = color, style = MaterialTheme.typography.labelSmall)
     }
 }
 
-/** Full-width message strip (offline, demo, warnings, errors). */
+/** Full-width message strip (offline, demo, warnings, errors): icon, words, optional action. */
 @Composable
 fun Banner(
     text: String,
@@ -223,26 +311,25 @@ fun Banner(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = tone.color.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, tone.color.copy(alpha = 0.4f)),
+        color = Kin.palette.tinted(tone.color),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (tone == Tone.WARN || tone == Tone.ERROR) Icons.Filled.Warning else Icons.Filled.Info,
-                contentDescription = null,
-                tint = tone.color,
-                modifier = Modifier.size(20.dp),
-            )
+            Icon(tone.icon ?: Icons.Filled.Info, contentDescription = null, tint = tone.color, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
             Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Kin.Text)
             if (actionLabel != null && onAction != null) {
-                TextButton(onClick = onAction) { Text(actionLabel, color = tone.color, style = MaterialTheme.typography.labelLarge) }
+                TextButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(actionLabel, color = tone.color, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }
 }
 
-/** Coloured circle with the MMT grade (and +/-), or a dash when there is none. */
+/**
+ * The MMT grade in a circle: ink (solid lavender) once the physiotherapist confirmed it, pencil
+ * (dashed grey) while it is only the app's estimate, a dash when there is none.
+ */
 @Composable
 fun GradeBadge(
     grade: Int?,
@@ -251,20 +338,88 @@ fun GradeBadge(
     provisional: Boolean = false,
     size: Int = 52,
 ) {
-    val color = grade?.let(Kin::gradeColor) ?: Kin.NoData
+    val text = label ?: grade?.toString() ?: "–"
+    val style = if (size >= 48) KinType.metricSmall else KinType.metricSmall.copy(fontSize = 20.sp, lineHeight = 24.sp)
+    val (fill, textColor) =
+        when {
+            grade == null -> Kin.SurfaceHi to Kin.Faint
+            provisional -> Color.Transparent to Kin.Pencil
+            else -> Kin.Ink to Kin.OnInk
+        }
     Box(
         modifier
             .size(size.dp)
-            .background(if (provisional) Color.Transparent else color, CircleShape)
-            .then(if (provisional) Modifier.background(color.copy(alpha = 0.18f), CircleShape) else Modifier),
+            .background(fill, CircleShape)
+            .then(if (provisional && grade != null) Modifier.dashedOutline(Kin.Pencil, 2.dp) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label ?: grade?.toString() ?: "–",
-            color = if (provisional) color else Kin.Deep,
-            style = if (size >= 48) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-        )
+        Text(text, color = textColor, style = style)
+    }
+}
+
+/**
+ * Segments you can count: [done] of [total] filled ([doneColor]), the rest in the track colour.
+ * Used for the day's plan, reps (tally) and steps. Straight, because curves only mean angles.
+ */
+@Composable
+fun SegmentBar(
+    total: Int,
+    done: Int,
+    modifier: Modifier = Modifier,
+    height: Dp = 12.dp,
+    gap: Dp = 6.dp,
+    doneColor: Color = Kin.Good,
+    todoColor: Color = Kin.Track,
+    currentColor: Color? = null,
+    description: String = "$done of $total done",
+) {
+    val n = total.coerceAtLeast(1)
+    Row(
+        modifier.fillMaxWidth().height(height).clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        repeat(n) { i ->
+            val color =
+                when {
+                    i < done -> doneColor
+                    i == done && currentColor != null -> currentColor
+                    else -> todoColor
+                }
+            Box(Modifier.weight(1f).fillMaxSize().background(color, PillShape))
+        }
+    }
+}
+
+/** Where the user is in a short flow, e.g. Set up, Calibrate, Measure ([current] is 0-based). */
+@Composable
+fun StepBar(
+    steps: List<String>,
+    current: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = "Step ${current + 1} of ${steps.size}: ${steps.getOrElse(current) { "" }}"
+        },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        SegmentBar(steps.size, current, height = 10.dp, currentColor = Kin.Accent)
+        Row(Modifier.fillMaxWidth()) {
+            steps.forEachIndexed { i, step ->
+                Text(
+                    step,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (i == current) Kin.Accent else Kin.Muted,
+                    textAlign =
+                    when (i) {
+                        0 -> TextAlign.Start
+                        steps.lastIndex -> TextAlign.End
+                        else -> TextAlign.Center
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -310,6 +465,6 @@ fun KeyValue(
 ) {
     Row(modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(key, Modifier.weight(1f), color = Kin.Muted, style = MaterialTheme.typography.bodyMedium)
-        Text(value, color = valueColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+        Text(value, color = valueColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
     }
 }

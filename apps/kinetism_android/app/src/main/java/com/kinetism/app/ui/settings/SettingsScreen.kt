@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,6 +47,7 @@ import com.kinetism.app.BuildConfig
 import com.kinetism.app.push.Push
 import com.kinetism.app.reminders.Notifications
 import com.kinetism.app.reminders.ReminderScheduler
+import com.kinetism.app.settings.EdgeLine
 import com.kinetism.app.settings.Settings
 import com.kinetism.app.ui.auth.DISCLAIMER
 import com.kinetism.app.ui.common.KScaffold
@@ -54,6 +62,7 @@ import com.kinetism.ui.components.QuietButton
 import com.kinetism.ui.components.SecondaryButton
 import com.kinetism.ui.components.SectionHeader
 import com.kinetism.ui.components.Tone
+import com.kinetism.ui.theme.Appearance
 import com.kinetism.ui.theme.Kin
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -101,6 +110,39 @@ fun SettingsScreen(
             KeyValue("Role", if (signedIn?.isPhysio == true) "Physiotherapist" else "Patient")
             if (patient != null) KeyValue("Patient ID", patient.patientCode)
             if (session.isDemo) KeyValue("Mode", "Demo (synthetic data)", valueColor = Kin.Warn)
+        }
+
+        val look by container.appearance.prefsFlow.collectAsStateWithLifecycle()
+        KCard {
+            SectionHeader("Appearance", eyebrow = "Black or White")
+            Spacer(Modifier.height(4.dp))
+            Column(Modifier.selectableGroup()) {
+                for (option in Appearance.entries) {
+                    ChoiceRow(option.label, appearanceHint(option), look.appearance == option) { container.appearance.setAppearance(option) }
+                }
+            }
+            Text(
+                "Exercise games always stay black, so the 3D arm is easy to see from a distance.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Kin.Muted,
+            )
+        }
+
+        if (patient != null) {
+            KCard {
+                SectionHeader("Edge line", eyebrow = "For one-sided neglect")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "A coloured line along one edge of every screen shows where to start looking. Ask your physiotherapist which side helps.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Kin.Muted,
+                )
+                Column(Modifier.selectableGroup()) {
+                    for (option in EdgeLine.entries) {
+                        ChoiceRow(option.label, null, look.edgeLine == option) { container.appearance.setEdgeLine(option) }
+                    }
+                }
+            }
         }
 
         KCard {
@@ -240,4 +282,34 @@ fun hhmm(
 ): String {
     val h12 = if (hour % 12 == 0) 12 else hour % 12
     return String.format(Locale.ROOT, "%d:%02d %s", h12, minute, if (hour < 12) "am" else "pm")
+}
+
+private fun appearanceHint(option: Appearance): String = when (option) {
+    Appearance.SYSTEM -> "Follows the phone's dark or light setting"
+    Appearance.BLACK -> "Light text on black, always"
+    Appearance.WHITE -> "Dark text on white, always"
+}
+
+/** One choice of a radio group: the whole 56 dp row is the target. */
+@Composable
+private fun ChoiceRow(
+    label: String,
+    hint: String?,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Kin.Accent, unselectedColor = Kin.Muted))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
+        }
+    }
 }

@@ -31,3 +31,12 @@ Expectations:
   ports the Rust modules) changes in both, with its test ported.
 - Every bug fix gets a regression test.
 - Never commit code that makes an existing suite fail.
+
+## Design
+
+Android screens follow [DESIGN.md](DESIGN.md) (Calm Instrument). Read it before
+changing any UI: colours have fixed meanings, every screen must work in Black and
+White (`Kin` tokens and `Kin.palette`; hard-coded colours only inside the 3D game),
+the games stay black, and there are no labels above headings. `PaletteTest` checks the
+colours, and the demo walkthroughs render every screen in both modes into
+`app/build/screenshots`.

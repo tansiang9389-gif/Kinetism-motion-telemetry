@@ -48,11 +48,11 @@ class PlayBriefingWalkthroughTest {
         compose.mainClock.autoAdvance = false
         compose.onAllNodesWithText("Play").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        waitForText("FROM YOUR APPROVED PLAN")
+        waitForText("From your approved plan")
         waitForText("Stop if it hurts", substring = true)
         waitForText("Caregiver required")
         // Calibration comes before every game: the briefing shows it, and Start waits for it.
-        waitForText("BEFORE YOU PLAY")
+        waitForText("Before you play")
         waitForText("Calibrate the sensors")
         waitForText("Connect a sensor first.")
         compose.onNodeWithText("Start").assertIsNotEnabled()
@@ -78,7 +78,7 @@ class PlayBriefingWalkthroughTest {
         compose.mainClock.autoAdvance = false
         compose.onAllNodesWithText("Start the warm-up").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        waitForText("WARM-UP · PRACTICE")
+        waitForText("Warm-up · practice")
         waitForText("Practice only: warm-up rounds are never saved.")
     }
 }

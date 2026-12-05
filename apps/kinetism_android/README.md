@@ -21,28 +21,57 @@ app](#parity-with-the-desktop-app)).
 
 ## Screenshots
 
-Rendered by the Robolectric walkthrough tests in demo mode (synthetic data).
+Rendered by the Robolectric walkthrough tests in demo mode (synthetic data), here in
+Black; every screen also comes in White (see [Appearance](#appearance-black-white-or-match-phone)).
 
 <table>
   <tr>
     <td><img src="../../docs/android/welcome.png" width="200" alt="Welcome screen with sign-in and the demo"></td>
-    <td><img src="../../docs/android/patient-home.png" width="200" alt="Patient home: sensor status and today's exercises"></td>
-    <td><img src="../../docs/android/patient-assess.png" width="200" alt="Measurement with the live 3D arm"></td>
+    <td><img src="../../docs/android/patient-home.png" width="200" alt="Patient home: sensor status, today's plan bar and exercises"></td>
+    <td><img src="../../docs/android/patient-assess.png" width="200" alt="Measurement, step 1 of set up, calibrate and measure"></td>
   </tr>
   <tr>
-    <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: confirmed grades and provisional estimate"></td>
-    <td><img src="../../docs/android/physio-patients.png" width="200" alt="Physiotherapist dashboard with patient flags"></td>
-    <td><img src="../../docs/android/physio-confirm-grade.png" width="200" alt="Physiotherapist confirming a provisional grade"></td>
+    <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: confirmed grades in ink and a provisional estimate"></td>
+    <td><img src="../../docs/android/physio-patients.png" width="200" alt="Physiotherapist dashboard with counts and patient flags"></td>
+    <td><img src="../../docs/android/physio-confirm-grade.png" width="200" alt="Physiotherapist confirming a provisional grade drawn in pencil"></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td><img src="../../docs/android/game-pnf-d2.png" width="200" alt="PNF D2 fruit-slicing game in 3D, played upright"></td>
+    <td><img src="../../docs/android/game-pnf-d2.png" width="200" alt="PNF D2 fruit-slicing game in 3D, played upright, with reps, the angle dial and the instruction"></td>
     <td><img src="../../docs/android/game-warmup-apple.png" width="200" alt="Draw-the-apple warm-up"></td>
     <td><img src="../../docs/android/game-result.png" width="200" alt="Round result with stars and streak"></td>
   </tr>
 </table>
+
+## Appearance: Black, White or Match phone
+
+Settings, Appearance offers **Match phone** (the default: it follows the phone's dark or
+light setting), **Black** (light text on black) and **White** (dark text on white). The
+choice is kept on the phone and applied before the first frame, so the other mode never
+flashes in. Colours keep their meaning in both modes (teal is the action and the range
+of motion, green is done, violet ink is a grade the physiotherapist confirmed, dashed grey
+pencil is the app's estimate, orange needs attention, red means stop), and tests check
+their contrast and colour-blind separation in both. The exercise games stay black in every
+mode, so the 3D arm reads well from a metre away.
+
+For one-sided neglect, Settings, Edge line draws a teal line along the left or right
+edge of every patient screen as a place to start looking; ask the physiotherapist
+which side helps.
+
+<table>
+  <tr>
+    <td><img src="../../docs/android/patient-home-white.png" width="200" alt="Patient home in White"></td>
+    <td><img src="../../docs/android/patient-home.png" width="200" alt="Patient home in Black"></td>
+    <td><img src="../../docs/android/settings-appearance.png" width="200" alt="Settings: Appearance (Match phone, Black, White) and Edge line"></td>
+  </tr>
+</table>
+
+The look is the Calm Instrument design: see [DESIGN.md](../../DESIGN.md) for its colours,
+type and rules. Numbers use Barlow Semi Condensed, words Atkinson Hyperlegible Next, and
+codes and the live angle Atkinson Hyperlegible Mono, bundled under the SIL Open Font
+License (sources and checksums in [core/ui/FONTS.md](core/ui/FONTS.md)).
 
 ## Try it without hardware or a server
 
@@ -122,9 +151,22 @@ first.
 Each exercise of the approved, unexpired plan opens a briefing (what to do, the
 assistance level, the caregiver's instructions, the safety note, the sensor and a
 calibration step), then the game: full screen and upright (portrait), the 3D arm in a
-mirror view with the score at the top and the controls at the bottom, voice
-encouragement through Android text-to-speech (switchable in Settings), stars, streaks
-and a result card.
+mirror view, voice encouragement through Android text-to-speech (switchable in
+Settings), and a result card with the score, stars and streak.
+
+While moving, the screen stays quiet: the reps done with a tally and one pause button at
+the top; the shoulder angle on a dial with the round's best, and one instruction, at the
+bottom. Points and stars wait for the result card. The pause button opens a sheet with
+Resume, End round (or Skip apple), the camera view, Exit round and **It hurts, stop
+now**, which ends the round at once without saving and tells the patient to rest and to
+tell the physiotherapist if the pain stays. HUD text grows with the phone's font size up
+to 1.5×, so the arm and the fruit stay in view even at the largest text.
+
+<table>
+  <tr>
+    <td><img src="../../docs/android/game-paused.png" width="200" alt="The pause sheet with Resume, End round, View, Exit round and It hurts, stop now"></td>
+  </tr>
+</table>
 
 | Level | Plan exercises |
 | --- | --- |
@@ -160,7 +202,7 @@ physiotherapist is present.
 | `core:domain` | Pure Kotlin port of the desktop logic: math, BLE/`KIN1` parsing, sensor link rules, calibration and tracking, 3D arm, forearm rotation, MMT grading and force model, exercise suggestions, plan rules, games, simulator. |
 | `core:sensor` | Bluetooth (Nordic BLE library), Wi-Fi UDP receiver, `SensorHub`, foreground service. |
 | `core:data` | Supabase client (Auth, PostgREST, Realtime), Keystore-encrypted session, Room cache + outbox, sync worker, demo backend. |
-| `core:ui` | Theme (desktop palette), components, Canvas charts, body map and figures. |
+| `core:ui` | Calm Instrument theme (Black and White palettes, bundled fonts), components, Canvas charts and the angle fan, body map and figures. |
 | `app` | Navigation, screens, reminders, push, PDF reports. |
 
 Manual dependency injection (`AppContainer`), no reflection-based frameworks.
@@ -208,7 +250,8 @@ $env:KINETISM_IT_KEY = "<anon key from: npx supabase status>"
 * Voice encouragement needs a text-to-speech engine (Google's is preinstalled on most
   phones); without one the games run silently.
 * Android 16 and later ignore the portrait request on large screens (tablets, unfolded
-  foldables); held sideways there, the game keeps the score and controls at the sides.
+  foldables); held sideways there, the game keeps the reps, the angle dial and the
+  controls at the sides.
 * Password reset and resend-confirmation are not built (an administrator resets
   passwords in the Supabase dashboard).
 * Billing and referral codes, messaging, AI coaching and iOS are out of scope.

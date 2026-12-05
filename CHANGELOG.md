@@ -19,6 +19,20 @@ All notable changes to this project are documented in this file.
     voice encouragement, prescribed reps and the caregiver's instructions, after an
     optional draw-the-apple warm-up. Only rounds against a currently approved plan
     item are saved; warm-ups and simulator rounds are practice.
+  - While playing, the screen stays quiet: reps with a tally, the shoulder angle
+    on a dial and one instruction; points and stars wait for the result. The pause
+    sheet's **It hurts, stop now** ends the round at once without saving and tells
+    the patient to rest. The arm and the fruit stay in view at the largest text size.
+  - The Calm Instrument look ([DESIGN.md](DESIGN.md)), modelled on Garmin Connect
+    and Apple Fitness and calmed down for stroke survivors: **Black or White**,
+    following the phone's setting by default (Settings, Appearance), with the games
+    always on black. Each colour keeps one meaning and passes contrast and
+    colour-blindness checks in both modes; grades the physiotherapist confirmed are
+    drawn in ink, the app's estimates in dashed pencil, and red never marks a low
+    grade. Bundled open-licence fonts (Barlow Semi Condensed, Atkinson Hyperlegible
+    Next and Mono) keep numbers steady and words easy to read. Today shows a plan
+    bar, and shoulder progress an angle fan. An optional edge line helps patients
+    with one-sided neglect find where to start looking.
   - Physiotherapists see their patients with flags (plan to review, grades to
     confirm, inactivity, grade drops, not linked), confirm or override grades,
     approve plans with a validity period, register patients, create single-use

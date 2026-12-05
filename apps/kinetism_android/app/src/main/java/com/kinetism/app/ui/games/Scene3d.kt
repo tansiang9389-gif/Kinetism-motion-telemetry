@@ -26,7 +26,7 @@ import com.kinetism.domain.game.pnf3d.Round3d
 import com.kinetism.domain.game.pnf3d.ZONE_ENTER
 import com.kinetism.domain.kinematics.ArmSkeleton
 import com.kinetism.domain.math.Vec3
-import com.kinetism.ui.theme.Kin
+import com.kinetism.ui.theme.Palettes
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -43,6 +43,8 @@ import kotlin.math.sin
 
 const val FLOOR_Z: Double = -1.25
 
+/** The game is always drawn on black (DESIGN.md), whatever the app's appearance. */
+private val GAME = Palettes.Dark
 private val BACKGROUND = Color(0xFF0E181E)
 private val GRID = Color.White.copy(alpha = 22f / 255f)
 private val BODY = Color.White.copy(alpha = 46f / 255f)
@@ -94,9 +96,9 @@ class GameRenderer(
     private val startLabel = measurer.measure("Start", labelStyle)
     private val targetLabel = measurer.measure("Target", labelStyle)
     private val appleStartLabel = measurer.measure("START", labelStyle.copy(fontSize = 18.sp))
-    private val calibrateNotice = measurer.measure("Calibrate the arm to see it in 3D", TextStyle(fontSize = 16.sp, color = Kin.Muted))
+    private val calibrateNotice = measurer.measure("Calibrate the arm to see it in 3D", TextStyle(fontSize = 16.sp, color = GAME.muted))
     private val forearmNotice =
-        measurer.measure("Forearm sensor not reporting: arm drawn straight, wrist unknown", TextStyle(fontSize = 14.sp, color = Kin.Warn))
+        measurer.measure("Forearm sensor not reporting: arm drawn straight, wrist unknown", TextStyle(fontSize = 14.sp, color = GAME.attention))
     private val numberStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)
     private val numberLabels = arrayOfNulls<TextLayoutResult>(8)
     private val popupStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -365,7 +367,7 @@ class GameRenderer(
                 started = true
             }
         }
-        if (started) drawPath(poly, Kin.Accent.copy(alpha = 0.5f), style = stroke3)
+        if (started) drawPath(poly, GAME.primary.copy(alpha = 0.5f), style = stroke3)
     }
 
     // ---- 3D PNF diagonal
@@ -418,7 +420,7 @@ class GameRenderer(
         }
         val startLit = round.phase == Phase.GO_TO_START || round.phase == Phase.RETURN
         val endLit = round.phase == Phase.SWIPE
-        zone(p, round.trajectory.start, if (startLit) Kin.Accent else ZONE_IDLE, startLabel, startLit)
+        zone(p, round.trajectory.start, if (startLit) GAME.primary else ZONE_IDLE, startLabel, startLit)
         zone(p, round.trajectory.end, if (endLit) GOLD else ZONE_IDLE, targetLabel, endLit)
         for (i in round.fruits.indices) {
             val fruit = round.fruits[i]
@@ -486,7 +488,7 @@ class GameRenderer(
                 started = true
             }
         }
-        if (started) drawPath(poly, Kin.Accent.copy(alpha = 0.25f), style = stroke2)
+        if (started) drawPath(poly, GAME.primary.copy(alpha = 0.25f), style = stroke2)
         val pulse = (0.5 + 0.5 * sin(time * 4.0)).toFloat()
         for (i in round.targets.indices) {
             val anchor = round.targets[i].anchor(round.reach)
@@ -497,17 +499,17 @@ class GameRenderer(
             val done = round.rep > 0 || i < round.index
             val color =
                 when {
-                    current -> Kin.Accent
-                    done -> Kin.Good.copy(alpha = 0.45f)
-                    else -> Kin.Faint.copy(alpha = 0.9f)
+                    current -> GAME.primary
+                    done -> GAME.plan.copy(alpha = 0.45f)
+                    else -> GAME.faint.copy(alpha = 0.9f)
                 }
             val center = Offset(p.x, p.y)
-            if (current) drawCircle(Kin.Accent.copy(alpha = 0.10f + 0.10f * pulse), radius = radius * (1.5f + 0.15f * pulse), center = center)
+            if (current) drawCircle(GAME.primary.copy(alpha = 0.10f + 0.10f * pulse), radius = radius * (1.5f + 0.15f * pulse), center = center)
             drawCircle(color.copy(alpha = 0.35f), radius = radius, center = center)
             drawCircle(color, radius = radius, center = center, style = stroke3)
             if (current && round.hold > 0.0) {
                 val held = (round.hold / round.kind.holdSeconds()).coerceIn(0.0, 1.0).toFloat()
-                drawCircle(Kin.Accent.copy(alpha = 0.6f), radius = radius * held, center = center)
+                drawCircle(GAME.primary.copy(alpha = 0.6f), radius = radius * held, center = center)
                 val ring = radius * 1.3f
                 drawArc(
                     GOLD,
@@ -519,7 +521,7 @@ class GameRenderer(
                     style = stroke4,
                 )
             }
-            centered(numberLabel(i), p.x, p.y, if (current) Kin.Deep else color.copy(alpha = 1f))
+            centered(numberLabel(i), p.x, p.y, if (current) GAME.onPrimary else color.copy(alpha = 1f))
         }
     }
 
@@ -578,7 +580,7 @@ class GameRenderer(
                     started = true
                 }
             }
-            if (started) drawPath(poly, Kin.Good, style = stroke5)
+            if (started) drawPath(poly, GAME.plan, style = stroke5)
         }
         val goal = tracer.goal()
         dropShadow(p, goal, 0.05)
@@ -586,10 +588,10 @@ class GameRenderer(
         val r = (tracer.tolerance.toFloat() * p.scale).coerceIn(8f * dp, 60f * dp)
         val pulse = (0.5 + 0.5 * sin(time * 4.0)).toFloat()
         val center = Offset(p.x, p.y)
-        drawCircle(Kin.Accent.copy(alpha = 0.14f + 0.14f * pulse), radius = r * (1.3f + 0.2f * pulse), center = center)
-        drawCircle(Kin.Accent.copy(alpha = 0.3f), radius = r, center = center)
-        drawCircle(Kin.Accent, radius = r, center = center, style = stroke3)
-        if (!tracer.started) centered(appleStartLabel, p.x, p.y - r - 14f * dp, Kin.Accent)
+        drawCircle(GAME.primary.copy(alpha = 0.14f + 0.14f * pulse), radius = r * (1.3f + 0.2f * pulse), center = center)
+        drawCircle(GAME.primary.copy(alpha = 0.3f), radius = r, center = center)
+        drawCircle(GAME.primary, radius = r, center = center, style = stroke3)
+        if (!tracer.started) centered(appleStartLabel, p.x, p.y - r - 14f * dp, GAME.primary)
     }
 
     // ---- Effects

@@ -96,6 +96,7 @@ private fun SimPad(
 ) {
     val change by rememberUpdatedState(onChange)
     val measurer = rememberTextMeasurer()
+    val palette = Kin.palette
     val span = LiveArm.SIM_PLANE_MAX - LiveArm.SIM_PLANE_MIN
     Canvas(
         Modifier
@@ -145,24 +146,24 @@ private fun SimPad(
                     )
             },
     ) {
-        drawRoundRect(Kin.Deep, cornerRadius = CornerRadius(14.dp.toPx()))
-        val label = TextStyle(color = Kin.Faint, fontSize = 11.sp)
+        drawRoundRect(palette.raised, cornerRadius = CornerRadius(14.dp.toPx()))
+        val label = TextStyle(color = palette.faint, fontSize = 11.sp)
 
         fun x(plane: Double) = ((plane - LiveArm.SIM_PLANE_MIN) / span * size.width).toFloat()
 
         fun y(elevation: Double) = ((1.0 - elevation / 180.0) * size.height).toFloat()
         for (e in listOf(45.0, 90.0, 135.0)) {
-            drawLine(Kin.SurfaceHi, Offset(0f, y(e)), Offset(size.width, y(e)), strokeWidth = 1.dp.toPx())
+            drawLine(palette.guide, Offset(0f, y(e)), Offset(size.width, y(e)), strokeWidth = 1.dp.toPx())
             val text = measurer.measure("${e.toInt()}°", label)
             drawText(text, topLeft = Offset(6.dp.toPx(), y(e) - text.size.height - 2.dp.toPx()))
         }
         for ((plane, name) in listOf(0.0 to "side", 90.0 to "front")) {
-            drawLine(Kin.SurfaceHi, Offset(x(plane), 0f), Offset(x(plane), size.height), strokeWidth = 1.dp.toPx())
+            drawLine(palette.guide, Offset(x(plane), 0f), Offset(x(plane), size.height), strokeWidth = 1.dp.toPx())
             val text = measurer.measure(name, label)
             drawText(text, topLeft = Offset(x(plane) + 4.dp.toPx(), size.height - text.size.height - 4.dp.toPx()))
         }
         val dot = Offset(x(planeDeg), y(elevationDeg))
-        drawCircle(Kin.Accent.copy(alpha = 0.25f), radius = 22.dp.toPx(), center = dot)
-        drawCircle(Kin.Accent, radius = 10.dp.toPx(), center = dot)
+        drawCircle(palette.primary.copy(alpha = 0.25f), radius = 22.dp.toPx(), center = dot)
+        drawCircle(palette.primary, radius = 10.dp.toPx(), center = dot)
     }
 }

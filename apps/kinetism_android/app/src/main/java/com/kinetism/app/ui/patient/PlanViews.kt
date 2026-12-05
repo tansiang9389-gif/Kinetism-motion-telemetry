@@ -200,7 +200,7 @@ fun PlanCard(
         if (showItems) {
             for (line in lines) {
                 Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = Kin.SurfaceHi)
+                HorizontalDivider(color = Kin.Hairline)
                 Spacer(Modifier.height(10.dp))
                 ExerciseItem(line, onPlay = onPlay?.let { play -> { play(line.item.id) } })
             }

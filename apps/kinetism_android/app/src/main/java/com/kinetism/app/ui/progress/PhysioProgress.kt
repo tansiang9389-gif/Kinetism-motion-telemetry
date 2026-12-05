@@ -47,7 +47,7 @@ internal fun PhysioProgress(
     onReport: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(Muscle.MIDDLE_DELTOID) }
-    SectionHeader("${model.side.label} arm affected", eyebrow = "Progress on muscle · physiotherapist view")
+    SectionHeader("${model.side.label} arm affected", eyebrow = "Muscle progress · physiotherapist view")
     if (model.isEmpty) {
         KCard {
             EmptyState(
@@ -220,7 +220,7 @@ private fun MuscleSummaryCard(model: ProgressModel) {
     KCard {
         SectionHeader("Muscle summary")
         model.muscles.forEachIndexed { i, mp ->
-            if (i > 0) HorizontalDivider(color = Kin.SurfaceHi)
+            if (i > 0) HorizontalDivider(color = Kin.Hairline)
             Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(mp.muscle.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)

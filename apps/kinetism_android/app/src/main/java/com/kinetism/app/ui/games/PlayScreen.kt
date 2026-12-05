@@ -228,6 +228,14 @@ private fun Briefing(
         "Stop if it hurts. Stop at once if there is pain, dizziness or unusual tiredness, and tell your physiotherapist.",
         tone = Tone.WARN,
     )
+    if (session.stoppedForPain) {
+        Banner(
+            "You stopped because it hurt, and the round was not saved. Rest your arm. If the pain does not settle, or comes back, tell your physiotherapist before you play again.",
+            tone = Tone.ERROR,
+            actionLabel = "OK",
+            onAction = { session.stoppedForPain = false },
+        )
+    }
     if (spec.needsSupervisor) SupervisorCard(session)
     val stats = sensor.stats
     val linkLive = sensor.state.isLive() && (stats.packets == 0L || stats.upperPresent)
@@ -333,7 +341,7 @@ private fun SupervisorCard(session: PlaySession) {
             Checkbox(
                 checked = session.supervisorConfirmed,
                 onCheckedChange = null,
-                colors = CheckboxDefaults.colors(checkedColor = Kin.Accent, checkmarkColor = Kin.Deep),
+                colors = CheckboxDefaults.colors(checkedColor = Kin.Accent, checkmarkColor = Kin.OnPrimary),
             )
             Spacer(Modifier.width(8.dp))
             Text("My physiotherapist is here with me", style = MaterialTheme.typography.bodyLarge)

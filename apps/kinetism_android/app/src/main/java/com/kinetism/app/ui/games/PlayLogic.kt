@@ -387,29 +387,12 @@ fun resultSummary(
     return "$points points  ·  $reps ${repNoun(level)} ($cleanReps $clean)  ·  accuracy ${percentText(accuracyPercent)}  ·  shoulder up to $shoulder"
 }
 
-/** Rep / target / apple progress line (desktop 3D canvases). */
-fun progressText(game: Game): String = when (val mode = game.mode) {
-    is Mode.Pnf3d -> {
-        val r = mode.round
-        val reps = r.config.reps
-        val sliced = r.fruits.count { it.sliced }
-        "Rep ${minOf(r.scoredReps() + 1, reps)}/$reps  ·  Fruit $sliced/${r.fruits.size}"
-    }
-
-    is Mode.Reach -> {
-        val r = mode.round
-        "Round ${minOf(r.rep + 1, r.reps)}/${r.reps}  ·  Target ${minOf(r.index + 1, r.targets.size)}/${r.targets.size}  ·  " +
-            "Reached ${r.hits}/${r.totalTargets()}"
-    }
-
-    is Mode.Apple3d -> {
-        val r = mode.round
-        "Apple ${minOf(r.done + 1, APPLES_PER_ROUND)}/$APPLES_PER_ROUND  ·  Traced ${percentText(r.tracer.coverage() * 100.0)}"
-    }
-
-    is Mode.Apple, is Mode.Pnf -> {
-        ""
-    }
+/** Reps done and prescribed (reach rounds, traced apples) for the HUD's tally. */
+fun repTally(game: Game): Pair<Int, Int> = when (val mode = game.mode) {
+    is Mode.Pnf3d -> minOf(mode.round.scoredReps(), mode.round.config.reps) to mode.round.config.reps
+    is Mode.Reach -> minOf(mode.round.rep, mode.round.reps) to mode.round.reps
+    is Mode.Apple3d -> minOf(mode.round.done, APPLES_PER_ROUND) to APPLES_PER_ROUND
+    is Mode.Apple, is Mode.Pnf -> 0 to 0
 }
 
 /** Why nothing is scored right now, while playing (desktop `lab_tracking_message` and the reach canvases). */

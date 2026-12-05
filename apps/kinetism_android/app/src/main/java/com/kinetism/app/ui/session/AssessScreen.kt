@@ -69,6 +69,7 @@ import com.kinetism.ui.components.QuietButton
 import com.kinetism.ui.components.SecondaryButton
 import com.kinetism.ui.components.SectionHeader
 import com.kinetism.ui.components.StatTile
+import com.kinetism.ui.components.StepBar
 import com.kinetism.ui.components.Tone
 import com.kinetism.ui.theme.Kin
 import kotlinx.coroutines.CancellationException
@@ -272,6 +273,17 @@ fun AssessScreen(
     KScaffold(title = move.label, subtitle = "${session.side.label} arm · $stageLabel", onBack = { back() }) {
         if (session.stage != AssessStage.SETUP) {
             session.sizeNotice?.let { Banner(it, tone = Tone.WARN, actionLabel = "OK", onAction = { session.sizeNotice = null }) }
+        }
+        if (session.stage != AssessStage.SUMMARY) {
+            StepBar(
+                listOf("Set up", "Calibrate", "Measure"),
+                current =
+                when (session.stage) {
+                    AssessStage.SETUP -> 0
+                    AssessStage.CALIBRATE -> 1
+                    else -> 2
+                },
+            )
         }
         when (session.stage) {
             AssessStage.SETUP -> {
