@@ -19,6 +19,10 @@ and a shared Supabase backend.
 <p align="center"><em>Kinetism for Android in its demo (synthetic data): Today, Progress, the
 physiotherapist's patients, an exercise game and its result.</em></p>
 
+<p align="center"><strong><a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/download/android-v0.3.0.0/kinetism-android-v0.3.0.0.apk">Download the Android app (APK)</a></strong><br>
+v0.3.0.0 · Android 8.0 or newer · opens the demo, no server needed ·
+<a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/tag/android-v0.3.0.0">install steps</a></p>
+
 ## What is in this repository
 
 | Part | What it is |
@@ -56,7 +60,8 @@ Supabase backend in [supabase](supabase/README.md).
 **Try it without hardware or a server:** on the welcome screen choose **Try the demo**,
 as a patient or as a physiotherapist. To build, configure and install it, see the
 [app README](apps/kinetism_android/README.md). Releases are tagged `android-v*`, and
-GitHub Actions publishes their APK.
+GitHub Actions publishes their APK on the
+[Releases](https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases) page.
 
 ## Kinetism Desktop
 

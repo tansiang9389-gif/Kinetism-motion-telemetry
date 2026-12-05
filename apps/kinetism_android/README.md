@@ -116,6 +116,11 @@ off; local reminders and the in-app notification inbox still work.
 
 ## Build and install
 
+To install without building, open the newest `android-v*` release on
+[Releases](https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases) on the
+phone and tap its APK. Those builds run the demo only, unless the repository variables
+`KINETISM_SUPABASE_URL` and `KINETISM_SUPABASE_KEY` are set when the tag is pushed.
+
 ```powershell
 cd apps\kinetism_android
 .\gradlew.bat assembleDebug
