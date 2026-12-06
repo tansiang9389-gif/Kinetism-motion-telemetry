@@ -5,8 +5,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /*
- * `KIN1` Wi-Fi telemetry packets from the root PlatformIO firmware (desktop
- * `sensor/kin1.rs`; layout in `include/telemetry_protocol.h`, 64 bytes, little-endian).
+ * `KIN1` Wi-Fi telemetry packets from `firmware/kin1-wifi` (desktop `sensor/kin1.rs`;
+ * layout in `firmware/kin1-wifi/include/telemetry_protocol.h`, 64 bytes, little-endian).
  */
 
 data class Kin1Packet(
@@ -74,7 +74,7 @@ object Kin1 {
     const val SIZE: Int = 64
     const val FLAG_SENSOR_OK: Int = 1
 
-    /** Same validation as `pc/app/protocol.py`, plus the firmware's sensor-OK flag. */
+    /** The desktop's validation (`sensor/kin1.rs`), with the firmware's sensor-OK flag. */
     fun parse(bytes: ByteArray): Kin1Result {
         if (bytes.size != SIZE) return Kin1Result.Err(Kin1Error.WrongSize(bytes.size))
         val d = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)

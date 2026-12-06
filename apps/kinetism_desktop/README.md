@@ -10,13 +10,13 @@ Rust with [egui](https://github.com/emilk/egui). It adds:
 3. **Progress on muscle**: body map, daily MMT level, MMT and game trends,
    and draft next-goal guidance per MMT grade.
 
-Elbow flexion is also measurable, using the phone app's force and MMT model, so
-the biceps appear in the progress view. Patients and records are shared with the
-Flutter phone app through the same Firestore project.
+Elbow flexion is also measurable, using the force and MMT model of the earlier
+Flutter phone app, so the biceps appear in the progress view. Patients and records
+live in the Firestore project that app used.
 
 Two kinds of sensor hardware are supported: the `Physio_A` Bluetooth pair
-(upper arm + forearm), or a single Wi-Fi sensor running the root PlatformIO
-firmware (`KIN1` UDP packets).
+(upper arm + forearm), or a single Wi-Fi sensor running the
+[Wi-Fi firmware](../../firmware/kin1-wifi/src/main.cpp) (`KIN1` UDP packets).
 
 > Prototype software. It is not a clinically validated medical device.
 > Automatic MMT grades and load estimates are suggestions for physiotherapist
@@ -69,8 +69,8 @@ nothing it produced can be saved afterwards.
 | Master (`Physio_A`, BLE) | Lateral upper arm, mid-way between shoulder and elbow | Values 1-4 (`x,y,z,w`) |
 | Slave (ESP-NOW to master) | Back of the forearm, near the wrist | Values 5-8 (`x,y,z,w`) |
 
-The firmware is [tests/master_1_1_1_1.ino](../../tests/master_1_1_1_1.ino)
-plus [tests/C3_MS4_Slave__1___1_1.ino](../../tests/C3_MS4_Slave__1___1_1.ino);
+The firmware is the pair's two sketches in
+[firmware/physio-a](../../firmware/physio-a/README.md);
 [firmware/physio-slave](../../firmware/physio-slave/README.md) is a buildable
 port of the slave. No firmware change is needed. If the slave has not synced,
 the master sends zeros for the forearm. Shoulder abduction still works with the
@@ -87,9 +87,9 @@ power-cycle the sensor.
 
 ### Wi-Fi sensor (`KIN1` over UDP)
 
-The root PlatformIO firmware ([src/main.cpp](../../src/main.cpp)) sends one
+The Wi-Fi firmware ([firmware/kin1-wifi](../../firmware/kin1-wifi/src/main.cpp)) sends one
 64-byte `KIN1` packet per sample (100 Hz) to `UDP_HOST:4210`. Set `UDP_HOST`
-in `include/secrets.h` to this PC's IPv4 address; the app shows it in the
+in `firmware/kin1-wifi/include/secrets.h` to this PC's IPv4 address; the app shows it in the
 tooltip while it waits for packets.
 
 * One IMU only: strap it on the **lateral upper arm**. Shoulder abduction and
@@ -99,8 +99,8 @@ tooltip while it waits for packets.
   that board has been silent for 2 s, another board can take over (even one
   that kept sending meanwhile); the app then drops the calibration and asks
   you to recalibrate.
-* Only one program can listen on the port: close the Python PC dashboard
-  (`python -m pc.app.main`) first.
+* Only one program can listen on the port: close any other program that
+  receives the sensor first.
 * Windows Firewall must allow inbound UDP for the app. On a *Public* network,
   dismissing the first-use prompt creates a **Block** rule. Fix it in Windows
   Security → Firewall & network protection → Allow an app through firewall.
@@ -295,7 +295,7 @@ pull and retry timers, per-target caches and unusable Firestore replies).
 | Status bar says *Forearm sensor missing* | The slave has not synced to the master (master serial log `[RX] chunks received`). Shoulder abduction still works. |
 | Invalid packets increase | Firmware payload changed; it must be 8 comma-separated values (Bluetooth) or 64-byte `KIN1` packets (Wi-Fi). |
 | *Wi-Fi: waiting for packets* | Sensor off or on another network, `UDP_HOST` is not this PC's IP, or Windows Firewall blocks the app (see [Wi-Fi sensor](#wi-fi-sensor-kin1-over-udp)). |
-| *Sensor error: Cannot listen on UDP port 4210* | Another program uses the port; close the Python PC dashboard. |
+| *Sensor error: Cannot listen on UDP port 4210* | Another program uses the port; close it. |
 | Angle drifts after several minutes | Game-rotation-vector heading drift: press **Recalibrate**. |
 | *No live sensor data* on Measure, or *Waiting for sensor data… (game paused)* | No upper-arm orientation for 1.5 s (the forearm sensor alone cannot move the shoulder angle). Recording and the game pause until it returns; check the upper-arm sensor. |
 | Status bar: *Local cache unreadable … moved to …* | The cache could not be read (for example it was re-saved in another encoding). It was kept as `desktop-cache.unreadable-<date-time>.json`; the app continues from Firestore data. |

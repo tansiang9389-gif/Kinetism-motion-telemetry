@@ -1,6 +1,6 @@
 // Physio_A forearm slave (ESP32-C3 + BNO080).
 //
-// Buildable port of tests/C3_MS4_Slave__1___1_1.ino. Protocol, pins and timing
+// Buildable port of firmware/physio-a/slave/slave.ino. Protocol, pins and timing
 // are unchanged. Changes: the missing BNO080 include, an ESP-NOW receive
 // callback that compiles on Arduino-ESP32 2.x and 3.x, a length check
 // before copying a received SYNC message, the rotation-vector report enabled

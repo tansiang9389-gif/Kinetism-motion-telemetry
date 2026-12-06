@@ -27,6 +27,10 @@ All notable changes to this project are documented in this file.
   - the stop line just above Start.
   How it works and the helper's steps sit behind the info button.
 
+- **The sensor firmware** is all under `firmware/`: the Wi-Fi `KIN1` board in
+  `firmware/kin1-wifi` (it was at the repository root) and the `Physio_A` Bluetooth
+  pair's sketches in `firmware/physio-a` (they were in `tests/`).
+
 ### Removed
 
 - From the patient's screens:
@@ -36,6 +40,9 @@ All notable changes to this project are documented in this file.
   - the "Caregiver needed" and "Caregiver required" chips and the orange helper icon.
 
   The helper's steps stay, behind the info button.
+- Legacy software: the Flutter prototype (`apps/medical_device_app`) with its design
+  audit (`docs/refinement`), and the Python PC dashboard (`pc`) with its tests. They
+  remain in the git history.
 
 ## [0.5.0.0] - 2026-12-06
 

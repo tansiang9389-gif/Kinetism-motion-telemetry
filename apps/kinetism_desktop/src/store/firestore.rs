@@ -1,8 +1,8 @@
 //! Firestore REST codec and client.
 //!
-//! Uses the same project and collections as the phone app (`Patients`,
-//! `MeasurementRecords`) plus `GameSessions`. Field names match the Flutter
-//! models so records written here appear in the phone app's record log.
+//! Uses the project and collections of the earlier Flutter phone app
+//! (`Patients`, `MeasurementRecords`) plus `GameSessions`, with its field
+//! names, so the records stay compatible with what it wrote.
 
 use crate::clinical::{
     self, Anthropometrics, Movement, PHONE_APP_DEFAULT_ACCEL_G, Side, grade_elbow_flexion,

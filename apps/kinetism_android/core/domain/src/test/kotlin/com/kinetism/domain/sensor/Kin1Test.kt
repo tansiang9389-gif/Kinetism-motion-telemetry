@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** Captured from the live Wi-Fi sensor (firmware in `src/main.cpp`). */
+/** Captured from the live Wi-Fi sensor (firmware in `firmware/kin1-wifi/src/main.cpp`). */
 private const val LIVE_PACKET =
     "4b494e3101074000c2160000d3ea00000000083d0000f03a00987fbf00803cbd0000e03c0000e0bc000080bc000000000000000000000000640300000000c842"
 

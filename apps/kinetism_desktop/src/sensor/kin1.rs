@@ -1,5 +1,5 @@
-//! `KIN1` Wi-Fi telemetry packets from the root PlatformIO firmware
-//! (layout in `include/telemetry_protocol.h`, 64 bytes, little-endian).
+//! `KIN1` Wi-Fi telemetry packets from `firmware/kin1-wifi`
+//! (layout in `firmware/kin1-wifi/include/telemetry_protocol.h`, 64 bytes, little-endian).
 
 use crate::math::Quat;
 
@@ -63,7 +63,8 @@ fn f32_at(d: &[u8], o: usize) -> f32 {
     f32::from_bits(u32_at(d, o))
 }
 
-/// Same validation as `pc/app/protocol.py`, plus the firmware's sensor-OK flag.
+/// Checks the size, magic, version, declared size, reserved field and finite
+/// values, plus the firmware's sensor-OK flag.
 pub fn parse(d: &[u8]) -> Result<Kin1Packet, Kin1Error> {
     if d.len() != SIZE {
         return Err(Kin1Error::WrongSize(d.len()));
@@ -123,7 +124,7 @@ pub fn parse(d: &[u8]) -> Result<Kin1Packet, Kin1Error> {
 mod tests {
     use super::*;
 
-    /// Captured from the live Wi-Fi sensor (firmware in `src/main.cpp`).
+    /// Captured from the live Wi-Fi sensor (firmware in `firmware/kin1-wifi/src/main.cpp`).
     const LIVE_PACKET: &str = "4b494e3101074000c2160000d3ea00000000083d0000f03a00987fbf00803cbd0000e03c0000e0bc000080bc000000000000000000000000640300000000c842";
 
     fn live() -> Vec<u8> {

@@ -97,7 +97,7 @@ pub async fn listen(shared: Arc<Mutex<Shared>>, port: u16, ctx: eframe::egui::Co
                 s.set_state(
                     Source::Wifi,
                     LinkState::Error(format!(
-                        "Cannot listen on UDP port {port} ({e}). Close the PC dashboard (python -m pc.app.main) if it is running."
+                        "Cannot listen on UDP port {port} ({e}). Close any other program that receives the sensor."
                     )),
                 )
             });
