@@ -10,7 +10,7 @@ and a shared Supabase backend.
 
 <p align="center">
   <img src="docs/android/patient-home.png" width="140" alt="Today: Welcome, the MMT score with its change since the last test, the shoulder MMT at each test, and Today's exercise flow from the MMT test to the next step">
-  <img src="docs/android/patient-exercises.png" width="140" alt="Exercises: a picture tile per exercise with reps, best score and the helper icon, one ticked and the next outlined">
+  <img src="docs/android/patient-exercises.png" width="140" alt="Exercises: the next exercise with today's plan arc and Continue, a row per exercise with reps, best score and Done or Next, then Warm up and check">
   <img src="docs/android/live-measurement.png" width="140" alt="Live MMT: the estimate 3 of 5 in pencil and the grade fan with the arm moving through the grade zones, the zone reached in dashed pencil">
   <img src="docs/android/patient-progress.png" width="140" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, and strength per muscle">
   <img src="docs/android/physio-patients.png" width="140" alt="The physiotherapist's patients: three counts, search, Needs attention and On track">
@@ -21,9 +21,9 @@ and a shared Supabase backend.
 exercises in pictures, the live MMT with its grade fan, Progress, the physiotherapist's patients
 and an exercise game.</em></p>
 
-<p align="center"><strong><a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/download/android-v0.5.0.0/kinetism-android-v0.5.0.0.apk">Download the Android app (APK)</a></strong><br>
-v0.5.0.0 · Android 8.0 or newer · opens the demo, no server needed ·
-<a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/tag/android-v0.5.0.0">install steps</a></p>
+<p align="center"><strong><a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/download/android-v0.6.0.0/kinetism-android-v0.6.0.0.apk">Download the Android app (APK)</a></strong><br>
+v0.6.0.0 · Android 8.0 or newer · opens the demo, no server needed ·
+<a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/tag/android-v0.6.0.0">install steps</a></p>
 
 ## What is in this repository
 

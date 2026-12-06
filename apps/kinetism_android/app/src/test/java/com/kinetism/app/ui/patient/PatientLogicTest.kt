@@ -108,7 +108,7 @@ class PatientLogicTest {
     }
 
     @Test
-    fun theTileOutlinedNextIsTheFirstExerciseNotDoneTodayThatHasAGame() {
+    fun aRowShowsDoneNextNoGameOrToDoAndAWaitingPlansRowsAreLocked() {
         val approved =
             assertNotNull(
                 plan(
@@ -120,10 +120,24 @@ class PatientLogicTest {
                 ).toPlan(),
             )
         val lines = exerciseLines(approved, listOf(game("pnf_d1", 70.0, now)), today, utc)
-        assertEquals("pnf_d2", nextToPlay(lines)?.item?.exerciseKey, "done today and no game are skipped")
+        val next = nextToPlay(lines)
+        assertEquals("pnf_d2", next?.item?.exerciseKey, "done today and no game are skipped")
+        assertEquals(listOf(RowState.DONE, RowState.NO_GAME, RowState.NEXT, RowState.TO_DO), lines.map { rowState(it, next) })
+        assertEquals(List(4) { RowState.WAITING }, lines.map { rowState(it, null, locked = true) })
         val allDone = exerciseLines(approved, listOf("pnf_d1", "pnf_d2", "supine_lift").map { game(it, 60.0, now) }, today, utc)
-        assertNull(nextToPlay(allDone), "nothing left to play: no outline")
-        assertTrue(exerciseTileDescription(lines[2], next = true, locked = true).endsWith("locked until your physiotherapist approves the plan"))
+        assertNull(nextToPlay(allDone), "nothing left to play: no outline, no Continue")
+        assertEquals("PNF D2 Slice, 8 reps, not played yet, next", exerciseRowDescription(lines[2], RowState.NEXT))
+        assertTrue(exerciseRowDescription(lines[2], RowState.WAITING).endsWith("locked until your physiotherapist approves the plan"))
+    }
+
+    @Test
+    fun aRowNeverMarksTheCaregiver() {
+        val passive = PlanItemRow(id = "i1", exerciseKey = "pnf_d1", exerciseLevel = 1, assistanceMode = "passive", prescribedReps = 8, caregiverRequired = true)
+        val line = exerciseLines(assertNotNull(plan("a", 1, "approved", 3, items = listOf(passive)).toPlan()), emptyList(), today, utc).single()
+        for (state in RowState.entries) {
+            val said = exerciseRowDescription(line, state)
+            assertFalse("helper" in said || "caregiver" in said.lowercase(), said)
+        }
     }
 
     @Test
@@ -151,7 +165,10 @@ class PatientLogicTest {
         assertEquals(PlanStatus.EXPIRED, plans.history.single().effectiveStatus(now))
         assertTrue(canProposePlan(plans))
         val state = assertIs<PlanState.Ended>(planState(plans, now))
-        assertTrue(planStateText(state, utc).second.contains("valid until"))
+        val (heading, body) = planStateText(state)
+        assertEquals("Your exercise plan has ended", heading)
+        assertFalse("valid until" in body.lowercase() || "Dec" in body, "no end date on the patient's screens: $body")
+        assertEquals("Plan ended" to "Check your arm first", planStatusLines(state, canAsk = false, zone = utc))
     }
 
     @Test
@@ -166,9 +183,10 @@ class PatientLogicTest {
         assertEquals(listOf("v1"), plans.history.map { it.id })
         assertTrue(canProposePlan(plans))
         val state = assertIs<PlanState.Declined>(planState(plans, now))
-        val (heading, body) = planStateText(state, utc)
+        val (heading, body) = planStateText(state)
         assertEquals("Your physiotherapist asked for changes", heading)
         assertTrue(body.contains("Physiotherapist note: Fewer reps, please"), body)
+        assertEquals("Changes asked for" to "“Fewer reps, please”", planStatusLines(state, canAsk = true, zone = utc))
     }
 
     @Test
@@ -176,9 +194,12 @@ class PatientLogicTest {
         val none = patientPlans(emptyList(), now)
         assertEquals(PlanState.NoPlan, planState(none, now))
         assertEquals("Do an assessment first", planStateText(PlanState.NoPlan).first)
+        assertEquals("No plan yet" to "Check your arm first", planStatusLines(PlanState.NoPlan, canAsk = false, zone = utc))
+        assertEquals("No plan yet" to "Ask your physiotherapist for one", planStatusLines(PlanState.NoPlan, canAsk = true, zone = utc))
         assertTrue(canProposePlan(none))
         val pending = patientPlans(listOf(plan("v1", 1, "pending", 1)), now)
-        assertIs<PlanState.Pending>(planState(pending, now))
+        val waiting = assertIs<PlanState.Pending>(planState(pending, now))
+        assertEquals("Waiting for approval" to "Sent 4 Dec", planStatusLines(waiting, canAsk = false, zone = utc))
         assertFalse(canProposePlan(pending))
         assertNull(patientPlans(listOf(plan("odd", 1, "mystery", 1)), now).latest, "an unknown status is not shown")
     }

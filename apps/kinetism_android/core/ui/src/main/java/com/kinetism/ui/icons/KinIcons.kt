@@ -171,6 +171,15 @@ object KinIcons {
 
     /** Record an attempt. */
     val Record: ImageVector by lazy { icon("record", fill = listOf(circle(12f, 12f, 6f))) }
+
+    /** Waiting for someone (a plan waiting for the physiotherapist). */
+    val Clock: ImageVector by lazy { icon("clock", stroke = listOf(circle(12f, 12f, 8.5f), "M12 7.5V12l3 2")) }
+
+    /** Earlier things: the way back round a clock. */
+    val History: ImageVector by lazy { icon("history", stroke = listOf("M4 12a8 8 0 1 0 2.35-5.65L4 8.5", "M4 4v4.5h4.5", "M12 8v4.5l3 1.8")) }
+
+    /** Rounds played, as bars. */
+    val Rounds: ImageVector by lazy { icon("rounds", stroke = listOf("M5 19.5v-6M10 19.5V6M15 19.5v-8M20 19.5V9")) }
 }
 
 /** A circle as path data (the design draws some icons with SVG circles). */

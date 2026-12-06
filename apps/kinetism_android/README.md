@@ -24,8 +24,8 @@ calibration and game logic is a line-by-line Kotlin port of the desktop's Rust c
 Rendered by the Robolectric walkthrough tests in demo mode (synthetic data), here in
 Black; every screen also comes in White (see [Appearance](#appearance-black-white-or-match-phone)).
 
-Patients have four tabs: **Today**, **Exercises** (the plan's exercises as picture tiles
-and the arm checks), **Progress** and **Me** (sensor, sync, appearance, reminders).
+Patients have four tabs: **Today**, **Exercises** (the plan's exercises as a list, the
+warm-up and the arm checks), **Progress** and **Me** (sensor, sync, appearance, reminders).
 Physiotherapists have **Patients**, **Inbox** and **Settings**.
 
 **Today** follows the desktop app's patient day. At the top is the **MMT score** of the
@@ -41,11 +41,14 @@ test"), and the shoulder's MMT at each test. Below that is **Today's exercise fl
 The next step has a teal outline and opens with one tap. A massage is ticked off on this
 phone only; nothing about it is sent to the physiotherapist.
 
-**Exercises** is pictures first: a tile per exercise with a drawing of the movement, the
-reps, the best score by a star and a helper icon when a caregiver is needed. A tick marks
-what is done today, the next one is outlined in teal, and a tap plays it. The info button
-opens the caregiver guide. **Check my arm** is two tiles, Shoulder and Elbow, with the
-last test's grade: ink once confirmed, pencil while it is an estimate.
+**Exercises** is a dense list. On top is the next exercise with today's plan arc and
+**Continue**. Then a row per exercise: a drawing of the movement, the reps, the best score
+by a star and a chip (Done, Next, or Steps for an exercise without a game). The next row
+is outlined in teal and a tap opens the exercise. **Warm up & check** has three small
+tiles: the apple warm-up, and Shoulder and Elbow with the last test's grade (ink once
+confirmed, pencil while it is an estimate). Earlier plans fold into one row. Without a plan
+to play, one card says why: waiting for approval (with the plan's exercises locked), the
+physiotherapist's decision and note, an ended plan, or no plan yet.
 
 An arm check runs through three icon steps: **Sensors** (where A and B go, each ticked
 once it reports, and which arm), **Calibrate** (two pose cards) and **Live MMT**.
@@ -62,7 +65,7 @@ folded away under **Angle details**.
   <tr>
     <td><img src="../../docs/android/patient-home.png" width="200" alt="Today: Welcome, the MMT score 3 of 5 as an estimate with no change since the last test, the shoulder MMT at each test, and Today's exercise flow with the MMT test done and the next step outlined"></td>
     <td><img src="../../docs/android/live-measurement.png" width="200" alt="Live MMT of the shoulder test: the estimate 3 of 5, Fair, in pencil, and the grade fan with the arm in zone 2 and zone 3 reached in dashed pencil, then Record, Again and Stop"></td>
-    <td><img src="../../docs/android/patient-exercises.png" width="200" alt="Exercises: the Approved chip, today's count and a picture tile per exercise with reps, best score and the helper icon, one ticked and the next outlined, then the warm-up"></td>
+    <td><img src="../../docs/android/patient-exercises.png" width="200" alt="Exercises: the next exercise with today's plan arc and Continue, a row per exercise with reps, best score and Done or Next, then Warm up and check with the last grades"></td>
   </tr>
   <tr>
     <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, then strength in ink with a provisional estimate in pencil"></td>
@@ -196,9 +199,11 @@ first.
 
 ## Games
 
-Each exercise of the approved, unexpired plan opens a briefing (what to do, the
-assistance level, the caregiver's instructions, the safety note, the sensor and a
-calibration step), then the game: full screen and upright (portrait), the 3D arm in a
+Each exercise of the approved, unexpired plan opens its exercise screen: the picture of
+the move with its place in today's plan, the reps, best score and rounds played, **How to
+move** in three stills, the last rounds as bars, the sensor and a calibration step
+(ticked chips once both are ready), the stop line and Start. How it works and the helper's
+steps sit behind the info button. Then the game: full screen and upright (portrait), the 3D arm in a
 mirror view, voice encouragement through Android text-to-speech (switchable on Me),
 and a result card.
 
@@ -231,8 +236,8 @@ and today's plan arc with the finished exercise's segment filling in.
 | Isometric hold | Move to the target and hold still |
 | Functional reach | Everyday positions |
 
-Exercises without a game show a picture tile that opens the caregiver guide with the
-physiotherapist's instructions. A round pauses
+Exercises without a game show a row with a Steps chip that opens the
+physiotherapist's instructions and the helper's safety steps. A round pauses
 when sensor data stops and resumes when it returns. Only rounds of plan exercises
 are saved, linked to their plan item; the simulator in a real account is practice
 only. Rounds at the supervised-resistance level ask the caregiver to confirm that the
@@ -298,8 +303,9 @@ $env:KINETISM_IT_KEY = "<anon key from: npx supabase status>"
 
 ## Known limitations
 
-* Not yet run on a phone or emulator: verified by JVM and Robolectric tests (including
-  rendered screens and games), Android lint and the R8 release build. Bluetooth,
+* Not yet run on a real phone: checked on the Android emulator (Android 16) and by JVM
+  and Robolectric tests (including rendered screens and games), Android lint and the R8
+  release build. Bluetooth,
   Wi-Fi, push delivery, writing the PDF and text-to-speech need a check on a real
   phone. Bluetooth also needs the repaired master A IMU (see [TODOS.md](../../TODOS.md));
   the Wi-Fi `KIN1` board and the simulator cover demos.
