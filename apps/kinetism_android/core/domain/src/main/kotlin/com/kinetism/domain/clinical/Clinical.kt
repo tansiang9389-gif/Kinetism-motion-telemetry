@@ -12,8 +12,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /*
- * MMT grading and the anthropometric load estimates shared with the Flutter phone app
- * (desktop `clinical.rs`; `Side`, `Movement` and `Muscle` are in Vocabulary.kt).
+ * MMT grading and the anthropometric load estimates, as in the desktop app
+ * (`clinical.rs`; `Side`, `Movement` and `Muscle` are in Vocabulary.kt).
  *
  * Estimated forces are gravitational/inertial loads of the arm segments, not muscle
  * force. Automatic MMT grades are suggestions for physiotherapist review, not a

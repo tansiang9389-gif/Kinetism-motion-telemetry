@@ -21,7 +21,7 @@ import java.net.InetSocketAddress
 import java.net.SocketException
 import java.net.SocketTimeoutException
 
-/** Wi-Fi source: `KIN1` UDP packets from the root PlatformIO firmware (one IMU, upper arm). */
+/** Wi-Fi source: `KIN1` UDP packets from `firmware/kin1-wifi` (one IMU, upper arm). */
 internal class UdpSource(
     private val context: Context,
     private val link: SensorLink,

@@ -1,9 +1,5 @@
 .pio/
-.pytest_cache/
-__pycache__/
-*.py[cod]
-.venv/
-include/secrets.h
+firmware/kin1-wifi/include/secrets.h
 .env
 .env.*
 !.env.example

@@ -1,7 +1,7 @@
 # Physio_A forearm slave firmware
 
 Buildable PlatformIO port of the ESP-NOW slave sketch
-[tests/C3_MS4_Slave__1___1_1.ino](../../tests/C3_MS4_Slave__1___1_1.ino). It
+[physio-a/slave/slave.ino](../physio-a/slave/slave.ino). It
 reads the forearm BNO080 and sends its orientation to the `Physio_A` master
 over ESP-NOW (channel 1). The master forwards both sensors to the phone app and
 Kinetism Desktop over Bluetooth.

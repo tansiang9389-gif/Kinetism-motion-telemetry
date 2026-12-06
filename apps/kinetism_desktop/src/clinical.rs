@@ -1,5 +1,5 @@
 //! Clinical vocabulary: sides, movements, muscles, MMT grading and the
-//! anthropometric load estimates shared with the Flutter phone app.
+//! anthropometric load estimates (ported to the Android app's `core/domain`).
 //!
 //! Estimated forces are gravitational/inertial loads of the arm segments, not
 //! muscle force. Automatic MMT grades are suggestions for physiotherapist

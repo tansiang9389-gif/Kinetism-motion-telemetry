@@ -173,7 +173,7 @@ fine for demos but not for distribution.
 | Source | How |
 | --- | --- |
 | **Bluetooth · `Physio_A` pair** | Switch the sensors on and close any other app connected to them (a connected sensor stops advertising). The app finds the master by its name, asks for a 247-byte MTU (the 8-value CSV payload is ~55 bytes) and leaves the connection interval at the firmware's 30–50 ms preference so the master's ESP-NOW link to the forearm sensor is not starved. |
-| **Wi-Fi · `KIN1` board** | Put the phone and the board on the same 2.4 GHz network and set `UDP_HOST` in `include/secrets.h` to the phone's IP address (shown on the Connect screen). Port 4210 (changeable on Me). One IMU: shoulder abduction and the games work; elbow flexion needs the Bluetooth pair. |
+| **Wi-Fi · `KIN1` board** | Put the phone and the board on the same 2.4 GHz network and set `UDP_HOST` in `firmware/kin1-wifi/include/secrets.h` to the phone's IP address (shown on the Connect screen). Port 4210 (changeable on Me). One IMU: shoulder abduction and the games work; elbow flexion needs the Bluetooth pair. |
 | **Simulator** | A virtual arm whose quaternion frames go through the same parser. Practice only in a real account (never saved); saved in the demo. |
 
 A foreground notification keeps the link alive while the app is briefly in the
