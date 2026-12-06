@@ -150,7 +150,9 @@ off; local reminders and the in-app notification inbox still work.
 To install without building, open the newest `android-v*` release on
 [Releases](https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases) on the
 phone and tap its APK. Those builds run the demo only, unless the repository variables
-`KINETISM_SUPABASE_URL` and `KINETISM_SUPABASE_KEY` are set when the tag is pushed.
+`KINETISM_SUPABASE_URL` and `KINETISM_SUPABASE_KEY` are set when the tag is pushed. Each
+release is signed with its own temporary debug key, so uninstall an older Kinetism before
+installing a newer release.
 
 ```powershell
 cd apps\kinetism_android
