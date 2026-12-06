@@ -10,6 +10,7 @@ import com.kinetism.domain.clinical.RuleBasedGrader
 import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.clinical.gradeElbowFlexion
 import com.kinetism.domain.clinical.gradeShoulderAbduction
+import com.kinetism.domain.clinical.zoneOf
 import com.kinetism.domain.kinematics.ArmPose
 import com.kinetism.domain.math.Pt
 import com.kinetism.domain.math.Vec3
@@ -188,6 +189,29 @@ class SessionLogicTest {
         assertEquals(gradeElbowFlexion(100.0, curl.forceN, curl.arm), gradeAttempt(curl))
         assertNull(curl.torqueNm, "torque is a shoulder estimate")
         assertEquals(Anthropometrics().shoulderTorqueNm(95.0), swing.torqueNm)
+    }
+
+    @Test
+    fun theGradeFanShowsWhatRecordWouldSave() {
+        val small = Anthropometrics(22.0, 18.0, 45.0)
+        for (arm in listOf(Anthropometrics(), small)) {
+            for (move in Movement.entries) {
+                val zones = liveGradeZones(move, arm)
+                // Every hundredth of a degree, so thresholds between the zones' samples are covered too.
+                for (i in 0..18_000) {
+                    val peak = i / 100.0
+                    val recorded = gradeAttempt(AttemptMeasure(move, Side.LEFT, peak, null, peak, 3.0, arm)).grade
+                    assertEquals(recorded, zones.zoneOf(peak)?.grade, "$move at $peak° with $arm")
+                }
+            }
+        }
+        val shoulder = liveGradeZones(Movement.SHOULDER_ABDUCTION, Anthropometrics())
+        assertEquals(listOf(0, 1, 2, 3), shoulder.map { it.grade })
+        assertTrue(
+            fanDescription(Movement.SHOULDER_ABDUCTION, shoulder, currentDeg = 40.0, peakDeg = 88.0)
+                .contains("Now in the grade 2 zone. This try reached the grade 3 zone. Grades 4 and 5 are tested by your physiotherapist."),
+        )
+        assertTrue(fanDescription(Movement.ELBOW_FLEXION, liveGradeZones(Movement.ELBOW_FLEXION, Anthropometrics()), null, 0.0).endsWith("No live data."))
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.kinetism.domain.clinical
 
+import kotlin.math.ceil
+
 /*
  * Clinical grade presentation, the replaceable grader interface, and the rule-based
  * exercise suggestion (desktop `grading.rs`).
@@ -79,6 +81,70 @@ object RuleBasedGrader : Grader {
         Movement.SHOULDER_ABDUCTION -> gradeShoulderAbduction(input.peakAngleDeg, input.elbowFlexionDeg, input.planeDeg)
         Movement.ELBOW_FLEXION -> gradeElbowFlexion(input.peakAngleDeg, input.forceN, input.arm)
     }
+}
+
+/** The angles from [fromDeg] up to [toDeg] whose peak earns [grade]: one wedge of the live grade fan. */
+data class GradeZone(
+    val grade: Int,
+    val fromDeg: Double,
+    val toDeg: Double,
+) {
+    operator fun contains(angleDeg: Double): Boolean = angleDeg >= fromDeg && angleDeg < toDeg
+}
+
+/**
+ * 0° to 180° split where [gradeAt] changes: which grade a peak at each angle earns, in order.
+ * The grade is sampled every [stepDeg]; where it changes between two samples, the exact angle
+ * of the change is found by bisection, so a zone holds exactly the angles graded alike (each
+ * step is assumed to hold at most one change: the graders' thresholds are degrees apart).
+ */
+fun gradeZones(
+    stepDeg: Double = 0.5,
+    gradeAt: (angleDeg: Double) -> Int,
+): List<GradeZone> {
+    require(stepDeg > 0.0) { "stepDeg must be positive" }
+    val zones = mutableListOf<GradeZone>()
+    var start = 0.0
+    var grade = gradeAt(0.0)
+    var previous = 0.0
+    val samples = ceil(180.0 / stepDeg).toInt()
+    for (i in 1..samples) {
+        val angle = minOf(i * stepDeg, 180.0)
+        val next = gradeAt(angle)
+        if (next != grade) {
+            val edge = firstAngleNotGraded(grade, previous, angle, gradeAt)
+            zones += GradeZone(grade, start, edge)
+            start = edge
+            grade = next
+        }
+        previous = angle
+    }
+    zones += GradeZone(grade, start, 180.0)
+    return zones
+}
+
+/** The first angle after [below] (graded [grade]) and up to [atOrAbove] (graded otherwise) not graded [grade]. */
+private fun firstAngleNotGraded(
+    grade: Int,
+    below: Double,
+    atOrAbove: Double,
+    gradeAt: (Double) -> Int,
+): Double {
+    var low = below
+    var high = atOrAbove
+    while (true) {
+        val mid = (low + high) / 2.0
+        // Stop once no double is left between the two.
+        if (mid <= low || mid >= high) return high
+        if (gradeAt(mid) == grade) low = mid else high = mid
+    }
+}
+
+/** The zone [angleDeg] falls in, clamped to 0°–180° (180° belongs to the last zone); null when there is none. */
+fun List<GradeZone>.zoneOf(angleDeg: Double): GradeZone? {
+    if (isEmpty() || angleDeg.isNaN()) return null
+    val angle = angleDeg.coerceIn(0.0, 180.0)
+    return firstOrNull { angle in it } ?: last()
 }
 
 /** One suggested exercise, before a physiotherapist has seen it. */

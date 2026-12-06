@@ -325,6 +325,9 @@ object KinType {
     /** The unit beside a tile value (°) and the "/4" of a count. */
     val unit = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
     val metricSmall = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
+
+    /** Small counts on a tile ("8×", "88%") and the grade fan's numerals. */
+    val count = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum")
     val label = TextStyle(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.06.em)
     val mono = TextStyle(fontFamily = AtkinsonMono, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "zero")
 }

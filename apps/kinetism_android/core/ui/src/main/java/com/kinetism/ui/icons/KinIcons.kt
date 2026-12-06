@@ -142,6 +142,35 @@ object KinIcons {
             ),
         )
     }
+
+    /** The calibration poses: a seated figure with the arm held forward. */
+    val Pose: ImageVector by lazy {
+        icon(
+            "pose",
+            stroke = listOf(circle(8.5f, 5f, 2f), "M8.5 8.5v7", "M8.5 15.5l-2 5M8.5 15.5h5l1 5", "M8.5 10.5h10"),
+        )
+    }
+
+    /** The live measurement: a dial with its needle. */
+    val Gauge: ImageVector by lazy {
+        icon("gauge", stroke = listOf("M4.5 17a7.5 7.5 0 0 1 15 0", "M12 17l3.5-4.5"), fill = listOf(circle(12f, 17f, 1.6f)))
+    }
+
+    /** Arm sizes: a tape-measure ruler. */
+    val Ruler: ImageVector by lazy {
+        icon("ruler", stroke = listOf("M3.5 8.5h17v7h-17z", "M7 8.5v3M10.5 8.5v2M14 8.5v3M17.5 8.5v2"))
+    }
+
+    /** Try again from the start. */
+    val Again: ImageVector by lazy { icon("again", stroke = listOf("M4 12a8 8 0 1 0 2.35-5.65L4 8.5", "M4 4v4.5h4.5")) }
+
+    /** A best score; tinted in the star colour only. */
+    val Star: ImageVector by lazy {
+        icon("star", fill = listOf("M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6L12 16.6l-5 2.6.9-5.6-4-3.9 5.6-.8z"))
+    }
+
+    /** Record an attempt. */
+    val Record: ImageVector by lazy { icon("record", fill = listOf(circle(12f, 12f, 6f))) }
 }
 
 /** A circle as path data (the design draws some icons with SVG circles). */

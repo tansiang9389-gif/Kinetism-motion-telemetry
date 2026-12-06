@@ -122,6 +122,27 @@ for the physiotherapist's own massage instructions.
 **Priority:** P2
 **Depends on:** The user's answer on whether massages should be shared
 
+### Use the pose cards in the game briefing's calibration
+
+**What:** Show the game briefing's two-pose calibration as the arm check's pose
+cards (both poses side by side, the one to hold outlined, a tick once captured,
+Capture), with fewer words.
+
+**Why:** Since 0.5.0.0 the arm checks calibrate with pose cards, but a game's
+briefing still shows one large pose picture with step chips and longer text. The
+same step looks different in two places.
+
+**Context:** The cards are `PoseCard` in
+`apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/session/AssessScreen.kt`;
+the briefing's card is `CalibrationCard` in `ui/games/PlayScreen.kt`. The supine
+lift calibrates lying down, so its rest pose needs its own picture
+(`CalibrationPose` in `core/ui/.../body/Figures.kt` draws a seated side view).
+`PlayBriefingWalkthroughTest` looks for the briefing's calibration card.
+
+**Effort:** S
+**Priority:** P3
+**Depends on:** None
+
 ## Completed
 
 ### Bottom tab bars and a new Today screen

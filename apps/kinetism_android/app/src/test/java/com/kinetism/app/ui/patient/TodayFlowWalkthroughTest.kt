@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
@@ -84,8 +85,8 @@ class TodayFlowWalkthroughTest {
         compose.mainClock.autoAdvance = false
         compose.onAllNodesWithText("1. MMT test").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        waitForText("Step 1 · Set up")
-        waitForText("Test 1 of 2: shoulder test", substring = true)
-        waitForText("Test 1: lift your arm to the side. Test 2: bend your elbow. Then your results.")
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Step 1 of 3: Sensors").fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Shoulder test")
+        waitForText("Test 1 of 2")
     }
 }

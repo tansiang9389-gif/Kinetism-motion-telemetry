@@ -2,6 +2,40 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.5.0.0] - 2026-12-06
+
+### Changed
+
+- **Kinetism for Android** uses more pictures and fewer words on Exercises and in the
+  arm checks:
+  - **Exercises** is a grid of picture tiles, one per exercise of the approved plan:
+    a drawing of the movement, the reps, the best score by a star, and a helper icon
+    when a caregiver is needed. A tick marks what is done today, the next exercise
+    has the teal outline, and a tap plays it. Above the grid are the plan's
+    "Approved" chip with its end date, today's count and an info button that opens
+    the caregiver guide. A plan waiting for approval shows as locked tiles.
+  - **Check my arm** is two tiles, Shoulder and Elbow, each with the last test's
+    grade: ink once the physiotherapist confirmed it, pencil while it is an estimate.
+  - **Arm checks** have an icon step bar: Sensors, Calibrate, Live MMT.
+    - Set up shows where sensors A and B go, each ticked once it reports, and a
+      Left/Right switch with the affected arm marked. The sensor and the arm's
+      sizes take one line each.
+    - Calibration shows both poses as cards: the one to hold is outlined, a captured
+      one is ticked, then Capture.
+  - **The live MMT** has a grade fan: a wedge round the shoulder (or the elbow) for
+    each grade a peak earns, numbered, never in degrees.
+    - The arm is the teal needle; the try's peak is a dashed pencil line, and the
+      zone it reached is dashed pencil.
+    - For the shoulder, a hand marks grades 4–5, which only the physiotherapist
+      tests.
+    - Record, Again and Stop sit under the fan. The grading reasons fold away behind
+      the info button, the degrees under Angle details.
+    - Each try shows as a grade badge with whether it was saved.
+
+### Removed
+
+- The front-view arm figure with its elevation arc; the grade fan replaces it.
+
 ## [0.4.0.0] - 2026-12-06
 
 ### Changed
