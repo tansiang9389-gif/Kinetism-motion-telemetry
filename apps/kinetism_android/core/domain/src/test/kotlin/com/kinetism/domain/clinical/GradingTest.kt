@@ -72,4 +72,32 @@ class GradingTest {
         }
         assertEquals("passive", suggestItems(1)[0].assistanceMode)
     }
+
+    @Test
+    fun theShoulderFanZonesAreTheAbductionThresholds() {
+        val zones = gradeZones { gradeShoulderAbduction(it, null, null).grade }
+        assertEquals(
+            listOf(GradeZone(0, 0.0, 5.0), GradeZone(1, 5.0, 15.0), GradeZone(2, 15.0, 80.0), GradeZone(3, 80.0, 180.0)),
+            zones,
+        )
+        assertEquals(2, zones.zoneOf(79.9)?.grade)
+        assertEquals(3, zones.zoneOf(80.0)?.grade)
+        assertEquals(3, zones.zoneOf(180.0)?.grade, "overhead belongs to the last zone")
+        assertEquals(0, zones.zoneOf(-4.0)?.grade, "noise below the hanging arm is clamped")
+    }
+
+    @Test
+    fun zonesFollowTheGradeEvenWhenItComesBackDown() {
+        val zones = gradeZones(stepDeg = 10.0) { if (it >= 40.0 && it < 120.0) 4 else 2 }
+        assertEquals(listOf(GradeZone(2, 0.0, 40.0), GradeZone(4, 40.0, 120.0), GradeZone(2, 120.0, 180.0)), zones)
+        assertEquals(null, emptyList<GradeZone>().zoneOf(30.0))
+    }
+
+    @Test
+    fun aThresholdBetweenSamplesIsFoundExactly() {
+        val zones = gradeZones { if (it < 12.34) 0 else 1 }
+        assertEquals(listOf(GradeZone(0, 0.0, 12.34), GradeZone(1, 12.34, 180.0)), zones)
+        assertEquals(0, zones.zoneOf(Math.nextDown(12.34))?.grade)
+        assertEquals(1, zones.zoneOf(12.34)?.grade)
+    }
 }

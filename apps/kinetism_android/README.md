@@ -24,9 +24,9 @@ calibration and game logic is a line-by-line Kotlin port of the desktop's Rust c
 Rendered by the Robolectric walkthrough tests in demo mode (synthetic data), here in
 Black; every screen also comes in White (see [Appearance](#appearance-black-white-or-match-phone)).
 
-Patients have four tabs: **Today**, **Exercises** (the approved plan and the single arm
-checks), **Progress** and **Me** (sensor, sync, appearance, reminders). Physiotherapists
-have **Patients**, **Inbox** and **Settings**.
+Patients have four tabs: **Today**, **Exercises** (the plan's exercises as picture tiles
+and the arm checks), **Progress** and **Me** (sensor, sync, appearance, reminders).
+Physiotherapists have **Patients**, **Inbox** and **Settings**.
 
 **Today** follows the desktop app's patient day. At the top is the **MMT score** of the
 newest shoulder test, with how many grades it moved since the test before ("↑ +1 vs last
@@ -41,17 +41,28 @@ test"), and the shoulder's MMT at each test. Below that is **Today's exercise fl
 The next step has a teal outline and opens with one tap. A massage is ticked off on this
 phone only; nothing about it is sent to the physiotherapist.
 
+**Exercises** is pictures first: a tile per exercise with a drawing of the movement, the
+reps, the best score by a star and a helper icon when a caregiver is needed. A tick marks
+what is done today, the next one is outlined in teal, and a tap plays it. The info button
+opens the caregiver guide. **Check my arm** is two tiles, Shoulder and Elbow, with the
+last test's grade: ink once confirmed, pencil while it is an estimate.
+
+An arm check runs through three icon steps: **Sensors** (where A and B go, each ticked
+once it reports, and which arm), **Calibrate** (two pose cards) and **Live MMT**.
+
 The **live measurement** works like the desktop's "Step 5 · Live measurement" but shows
 the MMT rather than the degree: the grade a recorded attempt would get now, judged at
 the highest point of the attempt. It is drawn in pencil until the physiotherapist
-confirms it. The angle, peak, load estimates and the 15-second trace are folded away
-under **Angle details**.
+confirms it. Under it, a **grade fan** shows the arm moving through a wedge for each
+grade, numbered, never in degrees, with the zone the try reached in dashed pencil; then
+Record, Again and Stop. The angle, peak, load estimates and the 15-second trace are
+folded away under **Angle details**.
 
 <table>
   <tr>
     <td><img src="../../docs/android/patient-home.png" width="200" alt="Today: Welcome, the MMT score 3 of 5 as an estimate with no change since the last test, the shoulder MMT at each test, and Today's exercise flow with the MMT test done and the next step outlined"></td>
-    <td><img src="../../docs/android/live-measurement.png" width="200" alt="Live measurement of the MMT test: the live MMT estimate 3 of 5, Fair, against gravity, in pencil, with the degrees folded away"></td>
-    <td><img src="../../docs/android/patient-exercises.png" width="200" alt="Exercises: the approved plan with each exercise, its caregiver note and Play"></td>
+    <td><img src="../../docs/android/live-measurement.png" width="200" alt="Live MMT of the shoulder test: the estimate 3 of 5, Fair, in pencil, and the grade fan with the arm in zone 2 and zone 3 reached in dashed pencil, then Record, Again and Stop"></td>
+    <td><img src="../../docs/android/patient-exercises.png" width="200" alt="Exercises: the Approved chip, today's count and a picture tile per exercise with reps, best score and the helper icon, one ticked and the next outlined, then the warm-up"></td>
   </tr>
   <tr>
     <td><img src="../../docs/android/patient-progress.png" width="200" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, then strength in ink with a provisional estimate in pencil"></td>
@@ -59,7 +70,7 @@ under **Angle details**.
     <td><img src="../../docs/android/physio-confirm-grade.png" width="200" alt="Physiotherapist confirming a provisional grade drawn in pencil"></td>
   </tr>
   <tr>
-    <td><img src="../../docs/android/patient-assess.png" width="200" alt="A single arm check, step 1 of set up, calibrate and live measurement"></td>
+    <td><img src="../../docs/android/patient-assess.png" width="200" alt="An arm check, step 1 of Sensors, Calibrate and Live MMT: where sensors A and B go, the Left and Right switch, the sensor and the arm's sizes in one line each, and Start"></td>
   </tr>
 </table>
 
@@ -177,7 +188,7 @@ first.
 <table>
   <tr>
     <td><img src="../../docs/android/calibrate-game.png" width="200" alt="Before a game: the briefing's calibration card; Start waits for it"></td>
-    <td><img src="../../docs/android/calibrate-measure.png" width="200" alt="Before a measurement: step 2 of 3 calibrates the sensors"></td>
+    <td><img src="../../docs/android/calibrate-measure.png" width="200" alt="Before a measurement: step 2 of 3, the rest and forward poses as cards with the one to hold outlined, then Capture"></td>
   </tr>
 </table>
 
@@ -218,7 +229,8 @@ and today's plan arc with the finished exercise's segment filling in.
 | Isometric hold | Move to the target and hold still |
 | Functional reach | Everyday positions |
 
-Exercises without a game show the physiotherapist's instructions instead. A round pauses
+Exercises without a game show a picture tile that opens the caregiver guide with the
+physiotherapist's instructions. A round pauses
 when sensor data stops and resumes when it returns. Only rounds of plan exercises
 are saved, linked to their plan item; the simulator in a real account is practice
 only. Rounds at the supervised-resistance level ask the caregiver to confirm that the

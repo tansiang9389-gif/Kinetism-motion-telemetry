@@ -128,7 +128,10 @@ open class DemoWalkthroughTest {
         shot("02-patient-home")
 
         tab("Exercises")
-        waitForText("My exercise plan")
+        // The plan's picture tiles fill in once the plan and today's rounds are read.
+        val firstExercise = lines.first().title
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(firstExercise, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Check my arm")
         shot("03-patient-plan")
 
         tab("Progress")
@@ -139,16 +142,17 @@ open class DemoWalkthroughTest {
         waitForText("Sync now")
         shot("05-patient-settings")
 
-        // The arm checks are on the Exercises tab. Measurement screens run a per-frame loop: drive the clock by hand.
+        // The arm checks are tiles on the Exercises tab. Measurement screens run a per-frame loop: drive the clock by hand.
         tab("Exercises")
         compose
-            .onAllNodesWithText("Shoulder: lift to the side")
+            .onAllNodesWithContentDescription("Check the shoulder", substring = true)
             .onFirst()
             .performScrollTo()
+        shot("03b-patient-arm-checks")
         compose.mainClock.autoAdvance = false
-        compose.onAllNodesWithText("Shoulder: lift to the side").onFirst().performClick()
+        compose.onAllNodesWithContentDescription("Check the shoulder", substring = true).onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        compose.waitUntil(15_000) { compose.onAllNodes(hasText("Shoulder abduction", substring = true)).fetchSemanticsNodes().isNotEmpty() || compose.onAllNodes(hasText("Check my arm")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Step 1 of 3: Sensors").fetchSemanticsNodes().isNotEmpty() }
         shot("06-patient-assess")
     }
 

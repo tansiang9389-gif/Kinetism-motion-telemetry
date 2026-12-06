@@ -108,6 +108,25 @@ class PatientLogicTest {
     }
 
     @Test
+    fun theTileOutlinedNextIsTheFirstExerciseNotDoneTodayThatHasAGame() {
+        val approved =
+            assertNotNull(
+                plan(
+                    "a",
+                    1,
+                    "approved",
+                    3,
+                    items = listOf(item("i1", "pnf_d1"), item("i2", "breathing_drill"), item("i3", "pnf_d2"), item("i4", "supine_lift")),
+                ).toPlan(),
+            )
+        val lines = exerciseLines(approved, listOf(game("pnf_d1", 70.0, now)), today, utc)
+        assertEquals("pnf_d2", nextToPlay(lines)?.item?.exerciseKey, "done today and no game are skipped")
+        val allDone = exerciseLines(approved, listOf("pnf_d1", "pnf_d2", "supine_lift").map { game(it, 60.0, now) }, today, utc)
+        assertNull(nextToPlay(allDone), "nothing left to play: no outline")
+        assertTrue(exerciseTileDescription(lines[2], next = true, locked = true).endsWith("locked until your physiotherapist approves the plan"))
+    }
+
+    @Test
     fun onlyAnApprovedUnexpiredPlanIsPlayableAndPlansWithoutItemsAreHidden() {
         val rows =
             listOf(

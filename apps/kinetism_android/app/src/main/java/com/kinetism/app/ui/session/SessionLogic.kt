@@ -7,12 +7,15 @@ import com.kinetism.data.model.MmtAssessmentRow
 import com.kinetism.data.model.PatientRow
 import com.kinetism.data.repo.AttemptUpload
 import com.kinetism.domain.clinical.Anthropometrics
+import com.kinetism.domain.clinical.GradeZone
 import com.kinetism.domain.clinical.GradingInput
 import com.kinetism.domain.clinical.MmtResult
 import com.kinetism.domain.clinical.Movement
 import com.kinetism.domain.clinical.PHONE_APP_DEFAULT_ACCEL_G
 import com.kinetism.domain.clinical.RuleBasedGrader
 import com.kinetism.domain.clinical.Side
+import com.kinetism.domain.clinical.gradeZones
+import com.kinetism.domain.clinical.zoneOf
 import com.kinetism.domain.kinematics.ArmPose
 import com.kinetism.domain.sensor.LinkState
 import com.kinetism.domain.sensor.LinkStats
@@ -224,21 +227,10 @@ fun postureWarnings(pose: ArmPose?): List<String> {
     }
 }
 
-/** What the patient does in each test (desktop `testflow::instructions`). */
-fun movementInstructions(movement: Movement): String = when (movement) {
-    Movement.SHOULDER_ABDUCTION -> {
-        "Sit upright. Keep your elbow straight and slowly lift your arm out to the side, as high as is comfortable. Then lower it slowly."
-    }
-
-    Movement.ELBOW_FLEXION -> {
-        "Sit upright with your upper arm resting by your side. Slowly bend your elbow to bring your hand up toward your shoulder. Then lower it slowly."
-    }
-}
-
-/** Muscles and sensors per test (desktop setup buttons). */
-fun movementSubtitle(movement: Movement): String = when (movement) {
-    Movement.SHOULDER_ABDUCTION -> "Middle deltoid + supraspinatus · upper-arm sensor"
-    Movement.ELBOW_FLEXION -> "Biceps brachii · both sensors"
+/** What the patient does in each test, in one short line under the live grade fan (desktop `testflow::instructions`, shortened). */
+fun movementCue(movement: Movement): String = when (movement) {
+    Movement.SHOULDER_ABDUCTION -> "Elbow straight: lift out to the side, then lower slowly."
+    Movement.ELBOW_FLEXION -> "Upper arm by your side: bend the elbow, then lower slowly."
 }
 
 // ---- The MMT test
@@ -275,6 +267,9 @@ fun parseCm(text: String): Double {
 }
 
 fun formatCm(value: Double?): String = value?.takeIf { it.isFinite() }?.let { String.format(Locale.ROOT, "%.1f", it) }.orEmpty()
+
+/** A size to read, not to edit: "28" for a whole centimetre, else "24.5". */
+fun shortCm(value: Double): String = formatCm(value).removeSuffix(".0")
 
 /**
  * What starting a measurement saves on the patient (desktop `patient_after_setup`), or `null`
@@ -329,6 +324,34 @@ fun gradeAttempt(measure: AttemptMeasure): MmtResult = RuleBasedGrader.grade(
         arm = measure.arm,
     ),
 )
+
+/**
+ * The live grade fan's zones: the grade a clean peak at each angle earns, exactly as Record
+ * grades it ([gradeAttempt]; the elbow's also depends on the arm's size).
+ */
+fun liveGradeZones(
+    movement: Movement,
+    arm: Anthropometrics,
+): List<GradeZone> = gradeZones { angle ->
+    gradeAttempt(AttemptMeasure(movement, Side.DEFAULT, angle, peakPose = null, romDeg = angle, durationS = 0.0, arm = arm)).grade
+}
+
+/** What the grade fan shows, for a screen reader: the zones, where the arm is now and the zone this try reached. */
+fun fanDescription(
+    movement: Movement,
+    zones: List<GradeZone>,
+    currentDeg: Double?,
+    peakDeg: Double,
+): String {
+    val limb = if (movement == Movement.SHOULDER_ABDUCTION) "arm" else "forearm"
+    return buildString {
+        append("Grade zones ${zones.joinToString(", ") { it.grade.toString() }}, from the $limb down to straight up. ")
+        val now = currentDeg?.let { zones.zoneOf(it) }
+        append(if (now != null) "Now in the grade ${now.grade} zone." else "No live data.")
+        if (peakDeg > 0.5) zones.zoneOf(peakDeg)?.let { append(" This try reached the grade ${it.grade} zone.") }
+        if (movement == Movement.SHOULDER_ABDUCTION) append(" Grades 4 and 5 are tested by your physiotherapist.")
+    }
+}
 
 /** The assessment and its measurement, sharing one client id, as the outbox uploads them. */
 fun attemptUpload(
