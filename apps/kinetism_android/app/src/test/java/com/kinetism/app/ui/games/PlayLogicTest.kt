@@ -19,6 +19,7 @@ import com.kinetism.domain.model.GameLevel
 import com.kinetism.domain.model.GameSession
 import com.kinetism.domain.model.SOURCE_ANDROID
 import com.kinetism.domain.plans.PlanItem
+import com.kinetism.ui.body.hasMoveFrames
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
@@ -338,6 +339,54 @@ class PlayLogicTest {
         assertEquals("One exercise left today", leftTodayText(PlanToday(3, 2, 1).left))
         assertEquals("2 exercises left today", leftTodayText(2))
         assertEquals("All exercises done today", leftTodayText(0))
+    }
+
+    // ---- The exercise screen
+
+    @Test
+    fun theExerciseScreenCountsThisExercisesRoundsAndShowsTheNewestScoresOldestFirst() {
+        fun round(
+            key: String,
+            score: Double?,
+            at: String,
+        ) = played(key, score).copy(clientId = "$key-$at", recordedAt = at)
+        val rows =
+            listOf(
+                round("pnf_d1", 70.0, "2026-12-04T09:00:00Z"),
+                round("pnf_d1", 64.0, "2026-11-28T09:00:00Z"),
+                round("pnf_d2", 99.0, "2026-12-05T09:00:00Z"),
+                round("pnf_d1", null, "2026-12-01T09:00:00Z"),
+                round("pnf_d1", 88.0, "2026-12-05T09:00:00Z"),
+                round("pnf_d1", 72.0, "2026-11-30T09:00:00Z"),
+                round("pnf_d1", 81.0, "2026-12-02T09:00:00Z"),
+                round("pnf_d1", 77.0, "2026-12-03T09:00:00Z"),
+            )
+        val stats = roundStats(rows, "pnf_d1")
+        assertEquals(7, stats.rounds, "every round of the exercise, also one without a score")
+        assertEquals(88.0, stats.best, "never another exercise's score")
+        assertEquals(listOf(72.0, 81.0, 77.0, 70.0, 88.0), stats.last, "the five newest scores, oldest first")
+        assertEquals(RoundStats(0, null, emptyList()), roundStats(rows, "tabletop_slide"))
+    }
+
+    @Test
+    fun theDotsUnderThePictureSayWhereTheExerciseIsInThePlan() {
+        val p = assertNotNull(visiblePlans(listOf(planRow("p", "approved", listOf(itemRow("a1"), itemRow("a2", "pnf_d2"), itemRow("a3", "tabletop_slide"))))).firstOrNull())
+        assertEquals(2 to 3, planPosition(p, p.items[1]))
+        assertNull(planPosition(p, p.items[0].copy(id = "elsewhere")))
+    }
+
+    @Test
+    fun everyGameButTheWarmUpShowsHowToMoveInThreeStills() {
+        for (level in GameLevel.entries) {
+            val steps = moveSteps(level)
+            if (level == GameLevel.APPLE_TRACE) {
+                assertTrue(steps.isEmpty())
+            } else {
+                assertEquals(3, steps.size, level.key)
+                assertTrue(hasMoveFrames(level.key), "${level.key} has its stills")
+            }
+            assertTrue(moveCue(level).isNotBlank())
+        }
     }
 
     // ---- Voice

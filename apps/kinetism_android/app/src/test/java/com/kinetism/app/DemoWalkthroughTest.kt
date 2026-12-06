@@ -128,10 +128,15 @@ open class DemoWalkthroughTest {
         shot("02-patient-home")
 
         tab("Exercises")
-        // The plan's picture tiles fill in once the plan and today's rounds are read.
+        // The plan's rows fill in once the plan and today's rounds are read.
         val firstExercise = lines.first().title
         compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(firstExercise, substring = true).fetchSemanticsNodes().isNotEmpty() }
-        waitForText("Check my arm")
+        waitForText("Today's plan")
+        waitForText("Warm up & check")
+        // No approval chip, end date or caregiver marker on the tab.
+        for (gone in listOf("Approved", "Valid until", "Caregiver")) {
+            assertTrue(compose.onAllNodesWithText(gone, substring = true).fetchSemanticsNodes().isEmpty(), "\"$gone\" is not on Exercises")
+        }
         shot("03-patient-plan")
 
         tab("Progress")
@@ -142,7 +147,7 @@ open class DemoWalkthroughTest {
         waitForText("Sync now")
         shot("05-patient-settings")
 
-        // The arm checks are tiles on the Exercises tab. Measurement screens run a per-frame loop: drive the clock by hand.
+        // The arm checks are small tiles on the Exercises tab. Measurement screens run a per-frame loop: drive the clock by hand.
         tab("Exercises")
         compose
             .onAllNodesWithContentDescription("Check the shoulder", substring = true)

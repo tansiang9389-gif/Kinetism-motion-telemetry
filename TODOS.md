@@ -143,6 +143,30 @@ lift calibrates lying down, so its rest pose needs its own picture
 **Priority:** P3
 **Depends on:** None
 
+### Animate the exercise pictures
+
+**What:** Make the exercise pictures move: the arm goes through the exercise's
+movement in a slow loop (start, end, back) on the exercise screen's picture, and
+"How to move" plays its three stills as one animation.
+
+**Why:** The user asked to "animate the animation" (6 December 2026), then to keep
+it for later. A moving picture shows how to do the exercise better than three
+stills, like the exercise videos in the fitness apps the user referred to.
+
+**Context:** `ExercisePictogram` in
+`apps/kinetism_android/core/ui/src/main/java/com/kinetism/ui/body/Pictograms.kt`
+draws one still per `MoveFrame` from each exercise's `Move`: the arm's joints at
+the start and at the end, and the hand's way between them (a line, or an arc round
+the shoulder for a lift). An animation can interpolate the joints (or the angle on
+the arc) over time, for example with `rememberInfiniteTransition`, on the picture
+in `ExerciseHero` (`app/.../ui/games/ExerciseBriefing.kt`). Keep it calm (DESIGN.md
+"Motion": slow, ease-in-out, never flashing), show the stills when Android's
+"Remove animations" is on, and keep one sentence for screen readers.
+
+**Effort:** S
+**Priority:** P3
+**Depends on:** None
+
 ## Completed
 
 ### Bottom tab bars and a new Today screen

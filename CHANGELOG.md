@@ -2,6 +2,41 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.6.0.0] - 2026-12-06
+
+### Changed
+
+- **Kinetism for Android: Exercises is a dense list with more pictures**, like the
+  fitness apps it was modelled on:
+  - On top, **Up next**: the next exercise with its picture, reps and best score,
+    today's plan arc ("1/4") and **Continue**.
+  - **Today's plan** has a row per exercise: its picture, the reps, the best score by
+    a star, and a chip (Done, Next, or Steps for an exercise without a game). The next
+    row is outlined in teal, and a tap opens the exercise.
+  - **Warm up & check** shows the apple warm-up, Shoulder and Elbow as three small
+    tiles, each check with its last grade.
+  - Earlier plans fold into one row. Without a plan to play, one card says why:
+    waiting for approval (with the exercises locked), the physiotherapist's decision
+    and note, an ended plan, or no plan yet.
+- **The exercise screen** before a round leads with pictures:
+  - the exercise on the game's dark scene, with a dot for its place in today's plan;
+  - the move in a few words, then reps, best score and rounds played;
+  - **How to move** in three stills, and the last five rounds as bars with the best
+    one starred;
+  - once the sensor and the calibration are ready, two ticked chips;
+  - the stop line just above Start.
+  How it works and the helper's steps sit behind the info button.
+
+### Removed
+
+- From the patient's screens:
+  - the "Approved" chip and its end date, "Valid until" and "Plan valid until";
+  - "Plan version", "Your physiotherapist approved this plan" and "From your approved
+    plan";
+  - the "Caregiver needed" and "Caregiver required" chips and the orange helper icon.
+
+  The helper's steps stay, behind the info button.
+
 ## [0.5.0.0] - 2026-12-06
 
 ### Changed

@@ -144,12 +144,9 @@ fun planState(
 }
 
 /** Heading and body text for a plan that cannot be played (desktop wording where it exists). */
-fun planStateText(
-    state: PlanState,
-    zone: ZoneId = ZoneId.systemDefault(),
-): Pair<String, String> = when (state) {
+fun planStateText(state: PlanState): Pair<String, String> = when (state) {
     is PlanState.Playable -> {
-        "Today's exercises" to "Your physiotherapist approved this plan."
+        "Today's exercises" to "Your plan for today."
     }
 
     PlanState.NoPlan -> {
@@ -170,17 +167,24 @@ fun planStateText(
             } else {
                 "Your physiotherapist asked for changes"
             }
-        heading to "$note You can send a new plan from My plan."
+        heading to "$note You can send a new plan from Exercises."
     }
 
+    // No end date: the plan has ended, and that is all the patient needs.
     is PlanState.Ended -> {
-        val until = state.plan.validUntil?.let { " It was valid until ${formatDate(it, zone)}." }.orEmpty()
-        "Your exercise plan has ended" to "$until Ask your physiotherapist for a new plan from My plan.".trim()
+        "Your exercise plan has ended" to "Ask your physiotherapist for a new plan from Exercises."
     }
 }
 
 /** The rationale sent with a rule-based plan suggestion (desktop wording). */
 fun planRationale(level: Int): String = "Rule-based suggestion for exercise level $level"
+
+/** Today's line about a newer plan the physiotherapist declined, with their note (no plan version: the patient never sees one). */
+fun declinedPlanLine(plan: Plan): String {
+    val note = plan.decisionNotes.ifBlank { null }?.let { ": $it" }.orEmpty()
+    val verb = if (plan.status == PlanStatus.REJECTED) "did not approve" else "asked for changes to"
+    return "Your physiotherapist $verb your new plan$note"
+}
 
 /** The suggested exercises as plan rows (desktop `item_row`): empty instructions are not sent. */
 fun suggestedPlanItems(level: Int): List<PlanItemRow> = suggestItems(level).map {

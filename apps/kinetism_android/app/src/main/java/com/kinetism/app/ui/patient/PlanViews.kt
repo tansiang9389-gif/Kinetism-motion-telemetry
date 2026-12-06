@@ -2,7 +2,6 @@ package com.kinetism.app.ui.patient
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,8 +52,8 @@ fun PlanStatus.tone(): Tone = when (this) {
 
 /**
  * One exercise of a plan: title, assistance, prescribed reps, today's tick and best score, the
- * caregiver badge with expandable instructions, and Play only when [onPlay] is given (items of
- * the approved, unexpired plan).
+ * helper's instructions behind a button, and Play only when [onPlay] is given (items of the
+ * approved, unexpired plan).
  */
 @Composable
 fun ExerciseItem(
@@ -84,12 +83,7 @@ fun ExerciseItem(
                 )
             }
         }
-        if (line.doneToday || item.caregiverRequired) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (line.doneToday) Pill("Done today", tone = Tone.GOOD)
-                if (item.caregiverRequired) Pill("Caregiver needed", tone = Tone.WARN)
-            }
-        }
+        if (line.doneToday) Pill("Done today", tone = Tone.GOOD)
         if (item.resistanceNote.isNotBlank()) {
             Text(
                 "Resistance (your physiotherapist applies it): ${item.resistanceNote}",
@@ -97,7 +91,7 @@ fun ExerciseItem(
                 color = Kin.Warn,
             )
         }
-        QuietButton(if (expanded) "Hide caregiver instructions" else "Caregiver instructions", { expanded = !expanded })
+        QuietButton(if (expanded) "Hide the helper's steps" else "Helper's steps", { expanded = !expanded })
         if (expanded) CaregiverInstructions(item.assistanceMode, item.caregiverInstructions)
         if (onPlay != null) {
             if (line.hasGame) {
@@ -132,7 +126,7 @@ fun CaregiverInstructions(
     }
 }
 
-/** A plan with its status, the physiotherapist's decision and its exercises. */
+/** A plan with its status, the physiotherapist's decision and its exercises (Earlier plans). */
 @Composable
 fun PlanCard(
     plan: Plan,
@@ -141,19 +135,11 @@ fun PlanCard(
     modifier: Modifier = Modifier,
     zone: ZoneId = ZoneId.systemDefault(),
     onPlay: ((planItemId: String) -> Unit)? = null,
-    canSendNew: Boolean = false,
     collapsed: Boolean = false,
 ) {
     var showItems by rememberSaveable(plan.id) { mutableStateOf(!collapsed) }
     KCard(modifier.fillMaxWidth(), highlight = status == PlanStatus.APPROVED) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Pill(status.word(), tone = status.tone())
-            Text("Plan version ${plan.version}", style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
-        }
+        Pill(status.word(), tone = status.tone())
         Spacer(Modifier.height(8.dp))
         when (status) {
             PlanStatus.PENDING -> {
@@ -165,23 +151,12 @@ fun PlanCard(
                 )
             }
 
-            PlanStatus.APPROVED -> {
-                Text(
-                    "Your physiotherapist approved this plan. A caregiver should be ready for passive and assisted exercises.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Kin.Muted,
-                )
-                plan.validUntil?.let { Text("Valid until ${formatDate(it, zone)}", style = MaterialTheme.typography.bodyMedium) }
-            }
+            PlanStatus.APPROVED, PlanStatus.EXPIRED -> {}
 
-            PlanStatus.CHANGES_REQUESTED, PlanStatus.REJECTED, PlanStatus.EXPIRED -> {
+            PlanStatus.CHANGES_REQUESTED, PlanStatus.REJECTED -> {
                 if (plan.decisionNotes.isNotBlank()) {
                     Text("Physiotherapist note: ${plan.decisionNotes}", style = MaterialTheme.typography.bodyMedium)
                 }
-                if (status == PlanStatus.EXPIRED) {
-                    plan.validUntil?.let { Text("Ended ${formatDate(it, zone)}", style = MaterialTheme.typography.bodySmall, color = Kin.Faint) }
-                }
-                if (canSendNew) Text("You can send a new plan below.", style = MaterialTheme.typography.bodySmall, color = Kin.Muted)
             }
         }
         val dates =

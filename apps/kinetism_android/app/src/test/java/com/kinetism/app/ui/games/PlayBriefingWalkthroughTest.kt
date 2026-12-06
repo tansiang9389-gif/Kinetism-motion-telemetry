@@ -7,8 +7,10 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -23,6 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.test.assertTrue
 
 /** Starts the next exercise of the demo patient's approved plan from Today: the play screen's briefing. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,10 +51,15 @@ class PlayBriefingWalkthroughTest {
         compose.mainClock.autoAdvance = false
         compose.onAllNodesWithText("2. PNF D1 Slice").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        waitForText("From your approved plan")
+        waitForText("Same-side hip, up across the face")
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Exercise 1 of 4 in today's plan").fetchSemanticsNodes().isNotEmpty() }
+        waitForText("How to move")
         waitForText("Stop if it hurts", substring = true)
-        waitForText("Caregiver required")
-        // Calibration comes before every game: the briefing shows it, and Start waits for it.
+        // No approval, end date or caregiver marker: the helper's steps wait behind the info button.
+        for (gone in listOf("approved", "Valid until", "valid until", "Caregiver", "For the helper")) {
+            assertTrue(compose.onAllNodesWithText(gone, substring = true).fetchSemanticsNodes().isEmpty(), "\"$gone\" is not on the screen")
+        }
+        // Calibration comes before every game: the screen shows it, and Start waits for it.
         waitForText("Before you play")
         waitForText("Calibrate the sensors")
         waitForText("Connect a sensor first.")
@@ -59,12 +67,21 @@ class PlayBriefingWalkthroughTest {
         val dir = File("build/screenshots").apply { mkdirs() }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(dir, "game-briefing.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        // performScrollTo needs the automatic clock; scroll the briefing by hand to its calibration card.
+        // performScrollTo needs the automatic clock; scroll the screen by hand to the stills, then the calibration card.
+        val stills = compose.onAllNodesWithText("How to move").onFirst().fetchSemanticsNode().positionInRoot.y
+        compose.onAllNodes(hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, stills - 360f) }
+        compose.mainClock.advanceTimeBy(1_000)
+        val moves = compose.onRoot().captureToImage().asAndroidBitmap()
+        FileOutputStream(File(dir, "game-how-to-move.png")).use { moves.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val card = compose.onAllNodesWithText("Calibrate the sensors").onFirst().fetchSemanticsNode().positionInRoot.y
         compose.onAllNodes(hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, card - 360f) }
         compose.mainClock.advanceTimeBy(1_000)
         val calibrate = compose.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(dir, "game-calibrate.png")).use { calibrate.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // The info button opens how it works and the helper's steps.
+        compose.onNodeWithContentDescription("How it works and the helper's steps").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        waitForText("For the helper")
     }
 
     @Test
@@ -78,7 +95,8 @@ class PlayBriefingWalkthroughTest {
         compose.mainClock.autoAdvance = false
         compose.onAllNodesWithText("Warm up first: draw the apple").onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        waitForText("Warm-up · practice")
-        waitForText("Practice only: warm-up rounds are never saved.")
+        waitForText("Trace the apple in the air")
+        waitForText("Practice · never saved")
+        assertTrue(compose.onAllNodesWithText("Last rounds").fetchSemanticsNodes().isEmpty(), "warm-ups are never saved, so there are no rounds to show")
     }
 }

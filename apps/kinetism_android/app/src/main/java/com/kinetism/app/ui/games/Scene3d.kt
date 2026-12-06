@@ -45,7 +45,9 @@ const val FLOOR_Z: Double = -1.25
 
 /** The game is always drawn on black (DESIGN.md), whatever the app's appearance. */
 private val GAME = Palettes.Dark
-private val BACKGROUND = Color(0xFF0E181E)
+
+/** The 3D scene's background (DESIGN.md `scene`), also behind the exercise screen's picture. */
+internal val SCENE_BACKGROUND = Color(0xFF0E181E)
 private val GRID = Color.White.copy(alpha = 22f / 255f)
 private val BODY = Color.White.copy(alpha = 46f / 255f)
 private val DROP_LINE = Color.White.copy(alpha = 28f / 255f)
@@ -125,7 +127,7 @@ class GameRenderer(
         scope: DrawScope,
         session: PlaySession,
     ) = with(scope) {
-        drawRect(BACKGROUND)
+        drawRect(SCENE_BACKGROUND)
         val p = session.projector
         p.setup(session.camera, size.width, size.height)
         val spec = session.spec ?: return@with

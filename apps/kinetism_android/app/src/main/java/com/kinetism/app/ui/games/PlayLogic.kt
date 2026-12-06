@@ -94,7 +94,7 @@ fun resolvePlayTarget(
             null -> {
                 PlayTarget.Unavailable(
                     "Exercise not found",
-                    "This exercise is not in your plans any more. Open My plan to see what you can play today.",
+                    "This exercise is not in your plans any more. Open Exercises to see what you can play today.",
                 )
             }
 
@@ -108,7 +108,7 @@ fun resolvePlayTarget(
             PlanStatus.EXPIRED, PlanStatus.APPROVED -> {
                 PlayTarget.Unavailable(
                     "Your exercise plan has ended",
-                    "This exercise belongs to a plan that is no longer valid. Ask your physiotherapist for a new plan from My plan.",
+                    "This exercise belongs to a plan that is no longer valid. Ask your physiotherapist for a new plan from Exercises.",
                 )
             }
 
@@ -441,6 +441,60 @@ fun leftTodayText(left: Int): String = when (left) {
     1 -> "One exercise left today"
     else -> "$left exercises left today"
 }
+
+// ---- The exercise screen before a round
+
+/** The move in a few words, under the exercise's picture (the full description is behind the info button). */
+fun moveCue(level: GameLevel): String = when (level) {
+    GameLevel.APPLE_TRACE -> "Trace the apple in the air"
+    GameLevel.PNF_D1 -> "Same-side hip, up across the face"
+    GameLevel.PNF_D2 -> "Opposite hip, up and out"
+    GameLevel.TABLETOP -> "Slide the hand on a table"
+    GameLevel.SUPINE -> "Lying down, lift the arm up"
+    GameLevel.ISOMETRIC -> "Hold the arm still on the target"
+    GameLevel.ANTI_GRAVITY -> "Lift the arm out to the side"
+    GameLevel.FUNCTIONAL -> "Reach to everyday places"
+}
+
+/** "How to move" in three words, one under each still (start, end, the way back); none for the warm-up. */
+fun moveSteps(level: GameLevel): List<String> = when (level) {
+    GameLevel.APPLE_TRACE -> emptyList()
+    GameLevel.PNF_D1 -> listOf("Hip", "Across", "Back")
+    GameLevel.PNF_D2 -> listOf("Hip", "Up & out", "Back")
+    GameLevel.TABLETOP -> listOf("Start", "Slide", "Back")
+    GameLevel.SUPINE -> listOf("Start", "Lift", "Down")
+    GameLevel.ISOMETRIC -> listOf("Start", "Hold", "Down")
+    GameLevel.ANTI_GRAVITY -> listOf("Start", "Lift", "Down")
+    GameLevel.FUNCTIONAL -> listOf("Lap", "Reach", "Back")
+}
+
+/** The patient's rounds of one exercise: how many, the best score and the newest scores, oldest first. */
+data class RoundStats(
+    val rounds: Int,
+    val best: Double?,
+    val last: List<Double>,
+)
+
+/** [key]'s rounds in [history] for the exercise screen, with the [count] newest scores for "Last rounds". */
+fun roundStats(
+    history: List<GameSessionRow>,
+    key: String,
+    count: Int = 5,
+): RoundStats {
+    val mine = history.filter { it.exerciseKey == key }
+    val scored =
+        mine
+            .mapNotNull { row -> row.gameScore?.takeIf { it.isFinite() }?.let { (Timestamps.parse(row.recordedAt) ?: Instant.EPOCH) to it } }
+            .sortedBy { it.first }
+            .map { it.second }
+    return RoundStats(mine.size, scored.maxOrNull(), scored.takeLast(count))
+}
+
+/** Where [item] sits in [plan] for the dots under the picture: its number from 1 and the plan's size. */
+fun planPosition(
+    plan: Plan,
+    item: PlanItem,
+): Pair<Int, Int>? = plan.items.indexOfFirst { it.id == item.id }.takeIf { it >= 0 }?.let { (it + 1) to plan.items.size }
 
 /** Reps done and prescribed (reach rounds, traced apples) for the HUD's tally. */
 fun repTally(game: Game): Pair<Int, Int> = when (val mode = game.mode) {

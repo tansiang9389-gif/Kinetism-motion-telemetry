@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -22,25 +23,40 @@ import kotlin.math.cos
 import kotlin.math.sign
 import kotlin.math.sin
 
+/** A still of an exercise for "How to move": the arm where the move starts, where it ends, and the way back. */
+enum class MoveFrame { START, END, BACK }
+
+/** Whether [key] has the stills of [MoveFrame] (every game exercise but the warm-up). */
+fun hasMoveFrames(key: String): Boolean = key in MOVES
+
 /**
- * A picture of an exercise for its tile (DESIGN.md "Exercise tile"): the body in the body
+ * A picture of an exercise for its row (DESIGN.md "Exercise row"): the body in the body
  * colour, the exercised arm and its movement in [motion] (teal, the range colour), props in the
- * faint colour. [key] is a plan exercise key or a measured movement (`shoulder_abduction`,
- * `elbow_flexion`); anything else shows a raised arm. Decorative: the tile says what it is.
+ * faint colour, on a raised [well] (none when null). [key] is a plan exercise key or a measured
+ * movement (`shoulder_abduction`, `elbow_flexion`); anything else shows a raised arm. With a
+ * [frame], one still of the move instead, its hand's way dashed. Decorative: the row says what
+ * it is.
  */
 @Composable
 fun ExercisePictogram(
     key: String,
     modifier: Modifier = Modifier,
     motion: Color = Kin.palette.primary,
+    frame: MoveFrame? = null,
+    well: Color? = Kin.palette.raised,
 ) {
     val palette = Kin.palette
     val apple = remember { APPLE.map { PathParser().parsePathString(it).toPath() } }
     Canvas(modifier.clearAndSetSemantics {}) {
-        drawRoundRect(palette.raised, cornerRadius = CornerRadius(14.dp.toPx()))
+        if (well != null) drawRoundRect(well, cornerRadius = CornerRadius(14.dp.toPx()))
         val side = minOf(size.width, size.height)
         val f = Frame(Offset((size.width - side) / 2f, (size.height - side) / 2f), side)
         val ink = Ink(palette.body, motion, palette.faint)
+        val move = if (frame != null) MOVES[key] else null
+        if (frame != null && move != null) {
+            still(f, ink, move, frame)
+            return@Canvas
+        }
         when (key) {
             "pnf_d1" -> pnf(f, ink, d1 = true)
             "pnf_d2" -> pnf(f, ink, d1 = false)
@@ -66,6 +82,8 @@ private class Frame(
         x: Float,
         y: Float,
     ) = Offset(origin.x + x * side, origin.y + y * side)
+
+    fun at(p: Offset) = at(p.x, p.y)
 
     fun len(v: Float) = v * side
 }
@@ -200,19 +218,27 @@ private fun DrawScope.pnf(
     }
 }
 
+private fun DrawScope.table(
+    f: Frame,
+    c: Color,
+) {
+    seg(f, 0.42f, 0.55f, 0.95f, 0.55f, 0.035f, c)
+    seg(f, 0.88f, 0.55f, 0.88f, 0.88f, 0.03f, c)
+}
+
 private fun DrawScope.tabletop(
     f: Frame,
     ink: Ink,
 ) {
     sideBody(f, ink.body)
-    seg(f, 0.42f, 0.55f, 0.95f, 0.55f, 0.035f, ink.prop)
-    seg(f, 0.88f, 0.55f, 0.88f, 0.88f, 0.03f, ink.prop)
+    table(f, ink.prop)
     seg(f, 0.3f, 0.33f, 0.4f, 0.5f, 0.055f, ink.motion)
     seg(f, 0.4f, 0.5f, 0.58f, 0.5f, 0.05f, ink.motion)
     arrow(f, f.at(0.64f, 0.43f), f.at(0.92f, 0.43f), ink.motion)
 }
 
-private fun DrawScope.supine(
+/** Lying on the back on a bed, head on the left; the shoulder is at (0.3, 0.64). */
+private fun DrawScope.lyingBody(
     f: Frame,
     ink: Ink,
 ) {
@@ -220,6 +246,13 @@ private fun DrawScope.supine(
     drawCircle(ink.body, f.len(0.07f), f.at(0.14f, 0.66f))
     seg(f, 0.24f, 0.68f, 0.62f, 0.68f, 0.13f, ink.body)
     seg(f, 0.62f, 0.7f, 0.92f, 0.72f, 0.07f, ink.body)
+}
+
+private fun DrawScope.supine(
+    f: Frame,
+    ink: Ink,
+) {
+    lyingBody(f, ink)
     seg(f, 0.3f, 0.64f, 0.3f, 0.26f, 0.055f, ink.motion)
     arcArrow(f, f.at(0.3f, 0.64f), f.len(0.25f), 100f, 168f, ink.motion)
 }
@@ -231,8 +264,15 @@ private fun DrawScope.hold(
 ) {
     frontBody(f, ink.body)
     seg(f, 0.61f, 0.31f, 0.9f, 0.31f, 0.055f, ink.motion)
-    seg(f, 0.83f, 0.13f, 0.83f, 0.21f, 0.03f, ink.motion)
-    seg(f, 0.89f, 0.13f, 0.89f, 0.21f, 0.03f, ink.motion)
+    pauseMark(f, ink.motion)
+}
+
+private fun DrawScope.pauseMark(
+    f: Frame,
+    c: Color,
+) {
+    seg(f, 0.83f, 0.13f, 0.83f, 0.21f, 0.03f, c)
+    seg(f, 0.89f, 0.13f, 0.89f, 0.21f, 0.03f, c)
 }
 
 /** The arm lifted out to the side to [armDeg], with the movement as a curved arrow when given. */
@@ -249,14 +289,22 @@ private fun DrawScope.raise(
     if (fromDeg != null && toDeg != null) arcArrow(f, shoulder, f.len(0.18f), fromDeg, toDeg, ink.motion)
 }
 
+/** The shelf with a cup on it, ahead of the seated body. */
+private fun DrawScope.shelf(
+    f: Frame,
+    c: Color,
+) {
+    seg(f, 0.66f, 0.21f, 0.95f, 0.21f, 0.03f, c)
+    drawRoundRect(c, f.at(0.79f, 0.1f), Size(f.len(0.08f), f.len(0.095f)), CornerRadius(f.len(0.015f)))
+}
+
 /** Reaching forward and up for a cup on a shelf. */
 private fun DrawScope.reach(
     f: Frame,
     ink: Ink,
 ) {
     sideBody(f, ink.body)
-    seg(f, 0.66f, 0.21f, 0.95f, 0.21f, 0.03f, ink.prop)
-    drawRoundRect(ink.prop, f.at(0.79f, 0.1f), Size(f.len(0.08f), f.len(0.095f)), CornerRadius(f.len(0.015f)))
+    shelf(f, ink.prop)
     seg(f, 0.3f, 0.33f, 0.74f, 0.22f, 0.055f, ink.motion)
 }
 
@@ -294,3 +342,108 @@ private val APPLE =
         "M12 8.2c-1.6-1.4-5.5-1.6-6.2 2.4-.6 3.6 1.9 8.4 4 8.4 1 0 1.3-.5 2.2-.5s1.2.5 2.2.5c2.1 0 4.6-4.8 4-8.4-.7-4-4.6-3.8-6.2-2.4z",
         "M12 8V5.5c.6-1 1.6-1.6 2.8-1.6",
     )
+
+/** A movement through an angle round [center]: 0° straight down, 90° to the right, 180° straight up. */
+private class Arc(
+    val center: Offset,
+    val radius: Float,
+    val fromDeg: Float,
+    val toDeg: Float,
+) {
+    fun at(deg: Float): Offset = polar(center, radius, deg)
+}
+
+/**
+ * One exercise's move for its stills: the [scene] (the body and any props), the arm's joints
+ * from the shoulder to the hand at the [start] and at the [end], and the hand's way between
+ * them: the [arc] round the shoulder of a lift, else a straight line. [atEnd] marks the end
+ * still (the hold's pause mark).
+ */
+private class Move(
+    val scene: DrawScope.(Frame, Ink) -> Unit,
+    val start: List<Offset>,
+    val end: List<Offset>,
+    val arc: Arc? = null,
+    val atEnd: (DrawScope.(Frame, Ink) -> Unit)? = null,
+)
+
+private val FRONT: DrawScope.(Frame, Ink) -> Unit = { f, ink -> frontBody(f, ink.body) }
+private val SHOULDER = Offset(0.61f, 0.31f)
+private val SEATED_SHOULDER = Offset(0.3f, 0.33f)
+private val SUPINE_LIFT = Arc(Offset(0.3f, 0.64f), 0.38f, 100f, 180f)
+private val HOLD_LIFT = Arc(SHOULDER, 0.29f, 12f, 90f)
+private val SIDE_LIFT = Arc(SHOULDER, 0.29f, 12f, 118f)
+
+private val MOVES: Map<String, Move> =
+    mapOf(
+        "pnf_d1" to Move(FRONT, listOf(SHOULDER, Offset(0.66f, 0.47f), Offset(0.69f, 0.62f)), listOf(SHOULDER, Offset(0.48f, 0.21f), Offset(0.36f, 0.12f))),
+        "pnf_d2" to Move(FRONT, listOf(SHOULDER, Offset(0.56f, 0.47f), Offset(0.45f, 0.6f)), listOf(SHOULDER, Offset(0.73f, 0.21f), Offset(0.85f, 0.11f))),
+        "tabletop_slide" to
+            Move(
+                { f, ink ->
+                    sideBody(f, ink.body)
+                    table(f, ink.prop)
+                },
+                listOf(SEATED_SHOULDER, Offset(0.37f, 0.5f), Offset(0.52f, 0.5f)),
+                listOf(SEATED_SHOULDER, Offset(0.48f, 0.43f), Offset(0.68f, 0.5f)),
+            ),
+        "supine_lift" to Move({ f, ink -> lyingBody(f, ink) }, listOf(SUPINE_LIFT.center, SUPINE_LIFT.at(100f)), listOf(SUPINE_LIFT.center, SUPINE_LIFT.at(180f)), SUPINE_LIFT),
+        "isometric_hold" to Move(FRONT, listOf(SHOULDER, HOLD_LIFT.at(12f)), listOf(SHOULDER, HOLD_LIFT.at(90f)), HOLD_LIFT, atEnd = { f, ink -> pauseMark(f, ink.motion) }),
+        "antigravity_raise" to Move(FRONT, listOf(SHOULDER, SIDE_LIFT.at(12f)), listOf(SHOULDER, SIDE_LIFT.at(118f)), SIDE_LIFT),
+        "functional_reach" to
+            Move(
+                { f, ink ->
+                    sideBody(f, ink.body)
+                    shelf(f, ink.prop)
+                },
+                listOf(SEATED_SHOULDER, Offset(0.35f, 0.5f), Offset(0.49f, 0.57f)),
+                listOf(SEATED_SHOULDER, Offset(0.52f, 0.275f), Offset(0.74f, 0.22f)),
+            ),
+    )
+
+/**
+ * One still of [move]: the hand's way dashed in the prop colour, the body, then the arm at the
+ * start or the end with a dot on the hand; the way back is an arrow from the end to the start.
+ */
+private fun DrawScope.still(
+    f: Frame,
+    ink: Ink,
+    move: Move,
+    frame: MoveFrame,
+) {
+    val arc = move.arc
+    val way = Path()
+    if (arc != null) {
+        val steps = 24
+        for (i in 0..steps) {
+            val p = f.at(arc.at(arc.fromDeg + (arc.toDeg - arc.fromDeg) * i / steps))
+            if (i == 0) way.moveTo(p.x, p.y) else way.lineTo(p.x, p.y)
+        }
+    } else {
+        f.at(move.start.last()).let { way.moveTo(it.x, it.y) }
+        f.at(move.end.last()).let { way.lineTo(it.x, it.y) }
+    }
+    val dash = PathEffect.dashPathEffect(floatArrayOf(f.len(0.035f), f.len(0.03f)))
+    drawPath(way, ink.prop, style = Stroke(f.len(0.022f), cap = StrokeCap.Round, pathEffect = dash))
+    move.scene(this, f, ink)
+    val arm = if (frame == MoveFrame.END) move.end else move.start
+    for (i in 0 until arm.lastIndex) {
+        drawLine(ink.motion, f.at(arm[i]), f.at(arm[i + 1]), f.len(if (i == 0) 0.055f else 0.05f), StrokeCap.Round)
+    }
+    when (frame) {
+        MoveFrame.START, MoveFrame.END -> {
+            drawCircle(ink.motion, f.len(0.045f), f.at(arm.last()))
+        }
+
+        MoveFrame.BACK -> {
+            if (arc != null) {
+                arcArrow(f, f.at(arc.center), f.len(arc.radius * 0.7f), arc.toDeg, arc.fromDeg + 8f, ink.motion)
+            } else {
+                val from = move.end.last()
+                val to = move.start.last()
+                arrow(f, f.at(lerp(from, to, 0.12f)), f.at(lerp(from, to, 0.82f)), ink.motion)
+            }
+        }
+    }
+    if (frame == MoveFrame.END) move.atEnd?.invoke(this, f, ink)
+}

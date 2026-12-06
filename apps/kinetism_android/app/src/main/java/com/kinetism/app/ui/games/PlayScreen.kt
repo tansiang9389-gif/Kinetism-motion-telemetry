@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -36,9 +37,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kinetism.app.settings.Settings
 import com.kinetism.app.ui.PatientDeps
 import com.kinetism.app.ui.common.KScaffold
-import com.kinetism.app.ui.patient.CaregiverInstructions
-import com.kinetism.app.ui.patient.formatDate
-import com.kinetism.app.ui.patient.modeLabel
 import com.kinetism.app.ui.patient.patientPlans
 import com.kinetism.app.ui.session.LiveArm
 import com.kinetism.app.ui.session.LiveArmState
@@ -58,14 +56,15 @@ import com.kinetism.ui.body.CalibrationPose
 import com.kinetism.ui.components.Banner
 import com.kinetism.ui.components.EmptyState
 import com.kinetism.ui.components.KCard
-import com.kinetism.ui.components.KeyValue
 import com.kinetism.ui.components.LoadingBox
 import com.kinetism.ui.components.Pill
 import com.kinetism.ui.components.PrimaryButton
 import com.kinetism.ui.components.QuietButton
+import com.kinetism.ui.components.RoundIconButton
 import com.kinetism.ui.components.SecondaryButton
 import com.kinetism.ui.components.SectionHeader
 import com.kinetism.ui.components.Tone
+import com.kinetism.ui.icons.KinIcons
 import com.kinetism.ui.theme.Kin
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -75,10 +74,10 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
- * Play one exercise of the approved plan (or the [WARMUP_APPLE_ID] warm-up): the exercise and
- * its safety notes, the sensor and a calibration step, then the 3D game, upright, with voice
- * encouragement, and the result. Plan rounds with real sensors (or anything in the demo) are
- * saved; the simulator in a real account and the warm-up are practice only.
+ * Play one exercise of the approved plan (or the [WARMUP_APPLE_ID] warm-up): the exercise in
+ * pictures with its safety notes, the sensor and a calibration step, then the 3D game, upright,
+ * with voice encouragement, and the result. Plan rounds with real sensors (or anything in the
+ * demo) are saved; the simulator in a real account and the warm-up are practice only.
  */
 @Composable
 fun PlayScreen(
@@ -148,7 +147,23 @@ fun PlayScreen(
     val sensor by deps.container.sensorHub.snapshot.collectAsStateWithLifecycle()
     val calFlow = remember(arm) { arm.state.map(CalView::of).distinctUntilChanged() }
     val cal by calFlow.collectAsStateWithLifecycle(initialValue = remember(arm) { CalView.current(arm) })
-    KScaffold(title = spec?.title ?: "Play", subtitle = "${side.label} arm", onBack = onBack) {
+    val stats = remember(history, spec) { spec?.takeIf { !it.warmup }?.let { roundStats(history, it.level.key) } }
+    var howOpen by rememberSaveable { mutableStateOf(false) }
+    KScaffold(
+        title = spec?.title ?: "Play",
+        subtitle = "${side.label} arm",
+        onBack = onBack,
+        actions = {
+            if (spec != null) {
+                RoundIconButton(
+                    KinIcons.Info,
+                    if (howOpen) "Hide how it works" else "How it works and the helper's steps",
+                    { howOpen = !howOpen },
+                    Modifier.padding(end = 8.dp),
+                )
+            }
+        },
+    ) {
         when {
             target == null -> {
                 LoadingBox(Modifier.height(220.dp), text = "Loading your plan…")
@@ -167,6 +182,8 @@ fun PlayScreen(
                 Briefing(
                     spec = spec,
                     plan = (target as? PlayTarget.Exercise)?.plan,
+                    stats = stats,
+                    howOpen = howOpen,
                     session = session,
                     arm = arm,
                     cal = cal,
@@ -225,10 +242,17 @@ private data class CalView(
     }
 }
 
+/**
+ * The exercise screen before a round: the picture and the move, the facts, the stills and the
+ * last rounds, how it works behind the info button ([howOpen]), then the sensor and the
+ * calibration (ticked chips once both are ready), the stop line and Start.
+ */
 @Composable
 private fun Briefing(
     spec: RoundSpec,
     plan: Plan?,
+    stats: RoundStats?,
+    howOpen: Boolean,
     session: PlaySession,
     arm: LiveArm,
     cal: CalView,
@@ -236,11 +260,15 @@ private fun Briefing(
     isDemo: Boolean,
     onConnectSensor: () -> Unit,
 ) {
-    ExerciseCard(spec, plan)
-    Banner(
-        "Stop if it hurts. Stop at once if there is pain, dizziness or unusual tiredness, and tell your physiotherapist.",
-        tone = Tone.WARN,
-    )
+    ExerciseHero(spec.level.key, moveCue(spec.level), plan?.let { p -> spec.item?.let { planPosition(p, it) } })
+    ExerciseFacts(spec, stats)
+    if (spec.warmup) Pill("Practice · never saved", tone = Tone.PENCIL)
+    spec.item?.resistanceNote?.takeIf { it.isNotBlank() }?.let {
+        Banner("Resistance (your physiotherapist applies it): $it", tone = Tone.WARN)
+    }
+    if (howOpen) HowItWorks(spec)
+    HowToMove(spec.level.key, moveSteps(spec.level))
+    stats?.let { LastRounds(it.last) }
     if (session.stoppedForPain) {
         Banner(
             "You stopped because it hurt, and the round was not saved. Rest your arm. If the pain does not settle, or comes back, tell your physiotherapist before you play again.",
@@ -250,18 +278,11 @@ private fun Briefing(
         )
     }
     if (spec.needsSupervisor) SupervisorCard(session)
-    val stats = sensor.stats
-    val linkLive = sensor.state.isLive() && (stats.packets == 0L || stats.upperPresent)
-    SensorStatusCard(
-        sensorStatus(sensor.source, sensor.state, stats),
-        footer = {
-            if (sensor.state.isLive()) {
-                QuietButton("Change sensor", onConnectSensor)
-            } else {
-                PrimaryButton("Connect sensor", onConnectSensor)
-            }
-        },
-    )
+    val link = sensor.stats
+    val linkLive = sensor.state.isLive() && (link.packets == 0L || link.upperPresent)
+    if (!linkLive) {
+        SensorStatusCard(sensorStatus(sensor.source, sensor.state, link), footer = { PrimaryButton("Connect sensor", onConnectSensor) })
+    }
     if (cal.simulated) {
         Banner(
             if (isDemo) {
@@ -274,10 +295,12 @@ private fun Briefing(
     }
     cal.notice?.let { Banner(it, tone = Tone.WARN, actionLabel = "OK", onAction = arm::clearNotice) }
     if (cal.isCalibrated) {
-        CalibratedCard(cal, arm, spec.level)
+        ReadyCard(cal, arm, spec.level, linkLive, onConnectSensor)
     } else {
+        if (linkLive) SensorLive(cal.hasLiveData, onConnectSensor)
         CalibrationCard(cal, arm, linkLive, spec.level)
     }
+    Banner("Stop if it hurts, or if you feel dizzy or very tired. Tell your physio.", tone = Tone.ERROR)
     val practice = spec.warmup || practiceOnly(cal.simulated, isDemo)
     val reason =
         when {
@@ -300,44 +323,22 @@ private fun Briefing(
     )
 }
 
+/** The sensor is live (calibration still to do): its chip and the way to another sensor. */
 @Composable
-private fun ExerciseCard(
-    spec: RoundSpec,
-    plan: Plan?,
+private fun SensorLive(
+    hasLiveData: Boolean,
+    onChangeSensor: () -> Unit,
 ) {
-    val item = spec.item
-    KCard {
-        SectionHeader(spec.title, eyebrow = if (spec.warmup) "Warm-up · practice" else "From your approved plan")
-        Spacer(Modifier.height(4.dp))
-        Text(spec.level.description, style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
-        Spacer(Modifier.height(8.dp))
-        if (item != null) {
-            KeyValue("Assistance", modeLabel(item.assistanceMode))
-            KeyValue(
-                "Prescribed",
-                item.reps?.takeIf { it > 0 }?.let { "$it ${repNoun(spec.level)}" } ?: "Not set: ${spec.reps} ${repNoun(spec.level)}",
-            )
-            plan?.validUntil?.let { KeyValue("Plan valid until", formatDate(it)) }
-            if (item.caregiverRequired) {
-                Spacer(Modifier.height(6.dp))
-                Pill("Caregiver required", tone = Tone.WARN)
-            }
-            if (item.resistanceNote.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Resistance (your physiotherapist applies it): ${item.resistanceNote}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Kin.Warn,
-                )
-            }
-            var expanded by rememberSaveable(item.id) { mutableStateOf(item.caregiverRequired) }
-            QuietButton(if (expanded) "Hide caregiver instructions" else "Caregiver instructions", { expanded = !expanded })
-            if (expanded) CaregiverInstructions(item.assistanceMode, item.caregiverInstructions)
-        } else {
-            KeyValue("Round", "${spec.reps} ${repNoun(spec.level)}")
-            Text("Practice only: warm-up rounds are never saved.", style = MaterialTheme.typography.bodySmall, color = Kin.Faint)
-        }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        SensorChip(hasLiveData)
+        Spacer(Modifier.weight(1f))
+        QuietButton("Change sensor", onChangeSensor)
     }
+}
+
+@Composable
+private fun SensorChip(hasLiveData: Boolean) {
+    if (hasLiveData) Pill("Sensor", tone = Tone.GOOD) else Pill("No data", tone = Tone.WARN)
 }
 
 @Composable
@@ -446,20 +447,27 @@ private fun CalibrationCard(
     if (cal.simulated) SimulatorControls(arm, cal.sim)
 }
 
+/**
+ * Calibrated: the sensor and the calibration as ticked chips, any note on how well the hand is
+ * placed (no forward pose, no forearm sensor, the optional forearm neutral for the diagonals),
+ * and the ways to another sensor or a new calibration.
+ */
 @Composable
-private fun CalibratedCard(
+private fun ReadyCard(
     cal: CalView,
     arm: LiveArm,
     level: GameLevel,
+    linkLive: Boolean,
+    onChangeSensor: () -> Unit,
 ) {
     val diagonal = level == GameLevel.PNF_D1 || level == GameLevel.PNF_D2
     KCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Sensors calibrated", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Pill(if (cal.hasLiveData) "Ready" else "No data", tone = if (cal.hasLiveData) Tone.GOOD else Tone.WARN)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (linkLive) SensorChip(cal.hasLiveData)
+            Pill("Calibrated", tone = Tone.GOOD)
         }
-        Text("${cal.side.label} arm.", style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
         if (!cal.headingMeasured) {
+            Spacer(Modifier.height(6.dp))
             Text(
                 "Calibrated without the forward pose: the hand's position in 3D is estimated, so targets may feel slightly off.",
                 style = MaterialTheme.typography.bodySmall,
@@ -467,6 +475,7 @@ private fun CalibratedCard(
             )
         }
         if (cal.forearmMissing && diagonal) {
+            Spacer(Modifier.height(6.dp))
             Text(
                 "The forearm sensor is not reporting: the diagonals need it to place the hand.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -492,6 +501,9 @@ private fun CalibratedCard(
                 )
             }
         }
-        QuietButton("Calibrate again", arm::recalibrate)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (linkLive) QuietButton("Change sensor", onChangeSensor)
+            QuietButton("Calibrate again", arm::recalibrate)
+        }
     }
 }
