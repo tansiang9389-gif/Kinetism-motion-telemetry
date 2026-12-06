@@ -21,9 +21,9 @@ and a shared Supabase backend.
 exercises in pictures, the live MMT with its grade fan, Progress, the physiotherapist's patients
 and an exercise game.</em></p>
 
-<p align="center"><strong><a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/download/android-v0.3.0.0/kinetism-android-v0.3.0.0.apk">Download the Android app (APK)</a></strong><br>
-v0.3.0.0 · Android 8.0 or newer · opens the demo, no server needed ·
-<a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/tag/android-v0.3.0.0">install steps</a></p>
+<p align="center"><strong><a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/download/android-v0.5.0.0/kinetism-android-v0.5.0.0.apk">Download the Android app (APK)</a></strong><br>
+v0.5.0.0 · Android 8.0 or newer · opens the demo, no server needed ·
+<a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/tag/android-v0.5.0.0">install steps</a></p>
 
 ## What is in this repository
 
