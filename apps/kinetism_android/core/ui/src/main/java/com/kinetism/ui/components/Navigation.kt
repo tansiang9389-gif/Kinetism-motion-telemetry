@@ -173,7 +173,8 @@ fun Avatar(
 
 /**
  * A row of mutually exclusive choices on a raised track (Week · Month · All): the chosen one
- * sits on a surface pill. At least 48 dp tall to tap.
+ * sits on a surface pill. At least 48 dp tall to tap. [marked] options carry a small dot after
+ * their word (the affected arm); [describe] gives the words a screen reader hears instead.
  */
 @Composable
 fun <T> SegmentedTabs(
@@ -182,6 +183,8 @@ fun <T> SegmentedTabs(
     label: (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    marked: (T) -> Boolean = { false },
+    describe: ((T) -> String)? = null,
 ) {
     val palette = Kin.palette
     Row(
@@ -194,20 +197,25 @@ fun <T> SegmentedTabs(
     ) {
         for (option in options) {
             val on = option == selected
-            Box(
+            Row(
                 Modifier
                     .weight(1f)
                     .height(40.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .then(if (on) Modifier.background(palette.surface).border(1.dp, palette.hairline, RoundedCornerShape(20.dp)) else Modifier)
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) }),
-                contentAlignment = Alignment.Center,
+                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) })
+                    .then(if (describe != null) Modifier.semantics { contentDescription = describe(option) } else Modifier),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     label(option),
                     color = if (on) palette.text else palette.muted,
                     style = TextStyle(fontFamily = AtkinsonNext, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp),
                 )
+                if (marked(option)) {
+                    Box(Modifier.padding(start = 6.dp).size(7.dp).background(if (on) palette.text else palette.muted, CircleShape))
+                }
             }
         }
     }

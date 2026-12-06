@@ -33,6 +33,7 @@ class PatientNav(
     val toConnectSensor: () -> Unit,
     val toAssess: (movement: String) -> Unit,
     val toPlay: (planItemId: String) -> Unit,
+    val toMassage: (massage: Int) -> Unit,
     val toPlans: () -> Unit,
     val toProgress: () -> Unit,
     val toNotifications: () -> Unit,

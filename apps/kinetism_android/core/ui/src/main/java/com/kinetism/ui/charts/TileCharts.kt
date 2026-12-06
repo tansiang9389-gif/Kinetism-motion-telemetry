@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -69,38 +68,6 @@ fun GradeBar(
             } else {
                 drawRoundRect(if (filled) palette.ink else palette.track, topLeft = Offset(x, 0f), size = Size(seg, h), cornerRadius = CornerRadius(h / 2f))
             }
-        }
-    }
-}
-
-/**
- * One bar per day, oldest first, scaled to the highest value; a day without a value is a short
- * stub on the track. Decorative: the tile states the number in words.
- */
-@Composable
-fun DayBars(
-    values: List<Double?>,
-    modifier: Modifier = Modifier,
-    color: Color = Kin.Accent,
-    width: Dp = 112.dp,
-    height: Dp = 30.dp,
-    gap: Dp = 5.dp,
-) {
-    val track = Kin.Track
-    Canvas(modifier.size(width, height).clearAndSetSemantics {}) {
-        if (values.isEmpty()) return@Canvas
-        val g = gap.toPx()
-        val w = (size.width - (values.size - 1) * g) / values.size
-        val top = values.filterNotNull().maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
-        val stub = 4.dp.toPx()
-        values.forEachIndexed { i, v ->
-            val h = if (v == null || v <= 0.0) stub else maxOf(stub, (size.height * v / top).toFloat())
-            drawRoundRect(
-                if (v == null || v <= 0.0) track else color,
-                topLeft = Offset(i * (w + g), size.height - h),
-                size = Size(w, h),
-                cornerRadius = CornerRadius(2.dp.toPx()),
-            )
         }
     }
 }

@@ -100,6 +100,49 @@ when the phone setting differs. Deferred in the V2 review (D5).
 **Priority:** P2
 **Depends on:** None
 
+### Share Today's massages with the physiotherapist
+
+**What:** Record each "Massage the arm" step of Today's exercise flow in the
+backend, so the physiotherapist sees it with the day's rounds, and let the
+physiotherapist write the massage instructions for a patient.
+
+**Why:** The flow puts a massage after each exercise, but the tick is kept on the
+phone only (`CareLog`) and the instructions are general safety text. The
+physiotherapist cannot see whether massages happen, and a second phone of the same
+patient starts the day without them.
+
+**Context:** `apps/kinetism_android/app/src/main/java/com/kinetism/app/care/CareLog.kt`
+keeps the ticks per patient and day (a week of days, cleared on sign-out);
+`MassageScreen.kt` shows `MASSAGE_STEPS`. Needs a care-activity table with RLS
+(patient writes their own, the assigned physiotherapist reads), pgTAP tests, the
+outbox and Room cache, the desktop app reading it, and a plan field or patient note
+for the physiotherapist's own massage instructions.
+
+**Effort:** M
+**Priority:** P2
+**Depends on:** The user's answer on whether massages should be shared
+
+### Use the pose cards in the game briefing's calibration
+
+**What:** Show the game briefing's two-pose calibration as the arm check's pose
+cards (both poses side by side, the one to hold outlined, a tick once captured,
+Capture), with fewer words.
+
+**Why:** Since 0.5.0.0 the arm checks calibrate with pose cards, but a game's
+briefing still shows one large pose picture with step chips and longer text. The
+same step looks different in two places.
+
+**Context:** The cards are `PoseCard` in
+`apps/kinetism_android/app/src/main/java/com/kinetism/app/ui/session/AssessScreen.kt`;
+the briefing's card is `CalibrationCard` in `ui/games/PlayScreen.kt`. The supine
+lift calibrates lying down, so its rest pose needs its own picture
+(`CalibrationPose` in `core/ui/.../body/Figures.kt` draws a seated side view).
+`PlayBriefingWalkthroughTest` looks for the briefing's calibration card.
+
+**Effort:** S
+**Priority:** P3
+**Depends on:** None
+
 ## Completed
 
 ### Bottom tab bars and a new Today screen

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Random
 import java.util.UUID
@@ -51,9 +52,14 @@ object DemoSeed {
     private const val CAREGIVER_TABLETOP = "The arm rests on a table. The caregiver helps the hand slide only as much as needed. Stop if the patient reports pain."
     private const val CAREGIVER_SUPINE = "The patient lies on their back. The caregiver supports the arm and lets the patient lift as much as they can. Stop if the patient reports pain."
 
-    fun build(now: Instant): DemoWorld {
+    /** [zone] is the phone's: today's MMT test of the demo patient falls on its today. */
+    fun build(
+        now: Instant,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): DemoWorld {
         val rng = Random(20261205)
         val day = { daysAgo: Long, hour: Int -> now.truncatedTo(ChronoUnit.DAYS).minus(Duration.ofDays(daysAgo)).plus(Duration.ofHours(hour.toLong())) }
+        val earlierToday = maxOf(now.minus(Duration.ofMinutes(90)), now.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
         val ts = { i: Instant -> i.toString() }
 
         val profiles =
@@ -81,8 +87,10 @@ object DemoSeed {
             peak: Double,
             confirmed: Int? = null,
             modifier: String? = null,
+            time: Instant? = null,
         ) {
-            val at = day(daysAgo, 10 + rng.nextInt(6))
+            val hour = 10 + rng.nextInt(6)
+            val at = time ?: day(daysAgo, hour)
             val clientId = DemoIds.uuid("attempt-${patient.patientCode}-$movement-$daysAgo")
             val side = patient.affectedSide ?: "right"
             assessments +=
@@ -129,7 +137,8 @@ object DemoSeed {
         attempt(a, "shoulder_abduction", 14, 2, 63.0, 2, "plus")
         attempt(a, "shoulder_abduction", 7, 3, 84.0, 3, "minus")
         attempt(a, "elbow_flexion", 7, 3, 118.0, 3)
-        attempt(a, "shoulder_abduction", 1, 3, 92.0)
+        // Today's MMT test, earlier today: the first step of the demo patient's day is done.
+        attempt(a, "shoulder_abduction", 0, 3, 92.0, time = earlierToday)
         attempt(b, "shoulder_abduction", 18, 1, 11.0, 1)
         attempt(b, "shoulder_abduction", 10, 2, 22.0)
         attempt(b, "shoulder_abduction", 5, 2, 27.0)

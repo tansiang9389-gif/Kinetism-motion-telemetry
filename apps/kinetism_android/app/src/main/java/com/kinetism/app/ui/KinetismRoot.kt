@@ -38,6 +38,7 @@ import com.kinetism.app.ui.games.PlayScreen
 import com.kinetism.app.ui.nav.AssessRoute
 import com.kinetism.app.ui.nav.ConfirmGradeRoute
 import com.kinetism.app.ui.nav.ConnectSensorRoute
+import com.kinetism.app.ui.nav.MassageRoute
 import com.kinetism.app.ui.nav.NewPatientRoute
 import com.kinetism.app.ui.nav.NewPlanRoute
 import com.kinetism.app.ui.nav.NotificationsRoute
@@ -52,6 +53,7 @@ import com.kinetism.app.ui.nav.ProgressRoute
 import com.kinetism.app.ui.nav.ReportRoute
 import com.kinetism.app.ui.nav.SettingsRoute
 import com.kinetism.app.ui.notifications.NotificationsScreen
+import com.kinetism.app.ui.patient.MassageScreen
 import com.kinetism.app.ui.patient.PatientHomeScreen
 import com.kinetism.app.ui.patient.PlansScreen
 import com.kinetism.app.ui.physio.ConfirmGradeScreen
@@ -169,6 +171,7 @@ private fun PatientApp(
                 toConnectSensor = { nav.navigate(ConnectSensorRoute) { launchSingleTop = true } },
                 toAssess = { nav.navigate(AssessRoute(it)) },
                 toPlay = { nav.navigate(PlayRoute(it)) },
+                toMassage = { nav.navigate(MassageRoute(it)) },
                 toPlans = { nav.switchTab(PlansRoute, ::patientTab) },
                 toProgress = { nav.switchTab(ProgressRoute, ::patientTab) },
                 toNotifications = { nav.navigate(NotificationsRoute) { launchSingleTop = true } },
@@ -217,6 +220,7 @@ private fun PatientNavHost(
             AssessScreen(deps, entry.toRoute<AssessRoute>().movement, onBack = actions.back, onConnectSensor = actions.toConnectSensor, onDone = actions.back)
         }
         composable<PlayRoute> { entry -> PlayScreen(deps, entry.toRoute<PlayRoute>().planItemId, onBack = actions.back, onConnectSensor = actions.toConnectSensor) }
+        composable<MassageRoute> { entry -> MassageScreen(deps, entry.toRoute<MassageRoute>().massage, onBack = actions.back) }
         composable<PlansRoute> { PlansScreen(deps, onBack = null, onPlay = actions.toPlay, onAssess = actions.toAssess) }
         composable<ProgressRoute> { ProgressScreen(deps.repository, deps.patient, physioView = false, onBack = null, onReport = actions.toReport) }
         composable<NotificationsRoute> { NotificationsScreen(deps.repository, onBack = actions.back, onOpenPlan = { actions.toPlans() }) }

@@ -1,5 +1,6 @@
 package com.kinetism.app.ui.session
 
+import com.kinetism.domain.clinical.Anthropometrics
 import com.kinetism.domain.clinical.Movement
 import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.kinematics.CalStep
@@ -183,6 +184,29 @@ class LiveArmTest {
         assertTrue(trace.isNotEmpty() && trace.all { it.first <= 0.0 && it.first >= -15.0 }, "seconds before now")
         assertTrue(near(trace.last().second, 30.0))
         assertTrue(near(arm.attemptDurationSeconds(), 1.0, 0.05), "the attempt started at the reset")
+    }
+
+    @Test
+    fun theLiveMmtEstimateIsTheGradeOfTheAttemptsPeak() {
+        calibrateSimulator()
+        arm.simSetAngles(elevationDeg = 0.0, planeDeg = 0.0)
+        run(0.3)
+        arm.resetPeaks()
+
+        fun live() = gradeAttempt(arm.state.value.attempt(Movement.SHOULDER_ABDUCTION, Anthropometrics())).grade
+        assertEquals(0, live(), "nothing lifted yet")
+        arm.simSetAngles(elevationDeg = 45.0, planeDeg = 0.0)
+        run(0.5)
+        assertEquals(2, live(), "part of the range against gravity")
+        arm.simSetAngles(elevationDeg = 88.0, planeDeg = 0.0)
+        run(0.5)
+        assertEquals(3, live(), "the test range against gravity")
+        arm.simSetAngles(elevationDeg = 20.0, planeDeg = 0.0)
+        run(0.5)
+        assertEquals(3, live(), "lowering the arm keeps the grade of the peak")
+        arm.resetPeaks()
+        run(0.1)
+        assertEquals(2, live(), "Start again grades a new attempt from where the arm is")
     }
 
     @Test

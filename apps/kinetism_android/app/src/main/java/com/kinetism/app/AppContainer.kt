@@ -1,6 +1,7 @@
 package com.kinetism.app
 
 import android.content.Context
+import com.kinetism.app.care.CareLog
 import com.kinetism.app.settings.AppearanceStore
 import com.kinetism.app.settings.PrefsProfileCache
 import com.kinetism.app.settings.SettingsStore
@@ -41,6 +42,9 @@ class AppSession(
     val isDemo: Boolean get() = backend.isDemo
     val authState: StateFlow<AuthState> get() = backend.authState
 
+    /** Today's massage ticks: in memory for the demo, on this phone for a real account. */
+    val careLog: CareLog = if (backend.isDemo) CareLog.inMemory() else CareLog.onPhone(context)
+
     private val repositories = mutableMapOf<String, KinetismRepository>()
 
     val repository: StateFlow<KinetismRepository?> =
@@ -61,6 +65,7 @@ class AppSession(
 
     suspend fun signOut() {
         (authState.value as? AuthState.SignedIn)?.let { repositoryFor(it.userId).clearSyncedCache() }
+        careLog.clear()
         backend.signOut()
     }
 }

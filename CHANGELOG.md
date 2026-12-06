@@ -2,6 +2,72 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.5.0.0] - 2026-12-06
+
+### Changed
+
+- **Kinetism for Android** uses more pictures and fewer words on Exercises and in the
+  arm checks:
+  - **Exercises** is a grid of picture tiles, one per exercise of the approved plan:
+    a drawing of the movement, the reps, the best score by a star, and a helper icon
+    when a caregiver is needed. A tick marks what is done today, the next exercise
+    has the teal outline, and a tap plays it. Above the grid are the plan's
+    "Approved" chip with its end date, today's count and an info button that opens
+    the caregiver guide. A plan waiting for approval shows as locked tiles.
+  - **Check my arm** is two tiles, Shoulder and Elbow, each with the last test's
+    grade: ink once the physiotherapist confirmed it, pencil while it is an estimate.
+  - **Arm checks** have an icon step bar: Sensors, Calibrate, Live MMT.
+    - Set up shows where sensors A and B go, each ticked once it reports, and a
+      Left/Right switch with the affected arm marked. The sensor and the arm's
+      sizes take one line each.
+    - Calibration shows both poses as cards: the one to hold is outlined, a captured
+      one is ticked, then Capture.
+  - **The live MMT** has a grade fan: a wedge round the shoulder (or the elbow) for
+    each grade a peak earns, numbered, never in degrees.
+    - The arm is the teal needle; the try's peak is a dashed pencil line, and the
+      zone it reached is dashed pencil.
+    - For the shoulder, a hand marks grades 4–5, which only the physiotherapist
+      tests.
+    - Record, Again and Stop sit under the fan. The grading reasons fold away behind
+      the info button, the degrees under Angle details.
+    - Each try shows as a grade badge with whether it was saved.
+
+### Removed
+
+- The front-view arm figure with its elevation arc; the grade fan replaces it.
+
+## [0.4.0.0] - 2026-12-06
+
+### Changed
+
+- **Kinetism for Android** follows the desktop app's patient day:
+  - **Today** opens with "Welcome", the **MMT score** of the newest shoulder test and
+    how many grades it moved since the test before ("↑ +1 vs last test"), and the
+    shoulder's MMT at each test. Below that is **Today's exercise flow**: the MMT
+    test, then each exercise of the approved plan, each followed by **Massage the
+    arm** with the caregiver, and a trophy that unlocks when every step is done. The
+    next step is outlined in teal and opens with one tap.
+  - The **MMT test** runs the shoulder test, then the elbow test, then the results,
+    as the desktop's START YOUR DAY does. Without the forearm sensor the elbow test
+    can be skipped.
+  - The **live measurement** shows the MMT rather than the degree, as the desktop's
+    "Step 5 · Live measurement" does: the grade a recorded attempt would get now,
+    judged at the highest point of the attempt, in pencil until the
+    physiotherapist confirms it. The angle, peak, load estimates and trace are
+    folded away under **Angle details**.
+- In the demo, the patient's newest shoulder test is from earlier today, so the
+  day starts with the MMT test done.
+
+### Removed
+
+- Today's plan arc, the shoulder lift in degrees and the week's day bars; the plan
+  arc stays on the round result.
+
+### Known limits
+
+- Massage ticks are kept on the phone only. The physiotherapist does not see them
+  yet (TODOS.md).
+
 ## [0.3.0.0] - 2026-12-05
 
 ### Changed

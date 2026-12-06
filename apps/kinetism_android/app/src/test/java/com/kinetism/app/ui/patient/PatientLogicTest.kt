@@ -1,7 +1,6 @@
 package com.kinetism.app.ui.patient
 
 import com.kinetism.data.model.GameSessionRow
-import com.kinetism.data.model.MeasurementRow
 import com.kinetism.data.model.MmtAssessmentRow
 import com.kinetism.data.model.PlanItemRow
 import com.kinetism.data.model.PlanRow
@@ -87,20 +86,6 @@ class PatientLogicTest {
     )
 
     @Test
-    fun theNextExerciseIsTheFirstPlayableOneNotDoneToday() {
-        val approved =
-            assertNotNull(
-                plan("a", 1, "approved", 3, items = listOf(item("i1", "pnf_d1"), item("i2", "not_a_game"), item("i3", "pnf_d2"), item("i4", "supine_lift"))).toPlan(),
-            )
-        val lines = exerciseLines(approved, listOf(game("pnf_d1", 70.0, now)), today, utc)
-        assertEquals("i3", nextExercise(lines)?.item?.id, "PNF D1 is done today, and the second has no game")
-        val gameDone = exerciseLines(approved, listOf("pnf_d1", "pnf_d2", "supine_lift").map { game(it, 80.0, now) }, today, utc)
-        assertEquals("i2", nextExercise(gameDone)?.item?.id, "then one without a game")
-        val allDone = exerciseLines(approved, listOf("pnf_d1", "not_a_game", "pnf_d2", "supine_lift").map { game(it, 80.0, now) }, today, utc)
-        assertNull(nextExercise(allDone))
-    }
-
-    @Test
     fun exerciseLinesShowOnlyThePlanWithBestScoresAndTodaysRounds() {
         val approved =
             assertNotNull(
@@ -120,6 +105,25 @@ class PatientLogicTest {
         assertEquals("Therapist-supervised resistance", lines[1].modeLabel)
         assertNull(lines[1].bestScore, "not played yet")
         assertFalse(lines[1].doneToday)
+    }
+
+    @Test
+    fun theTileOutlinedNextIsTheFirstExerciseNotDoneTodayThatHasAGame() {
+        val approved =
+            assertNotNull(
+                plan(
+                    "a",
+                    1,
+                    "approved",
+                    3,
+                    items = listOf(item("i1", "pnf_d1"), item("i2", "breathing_drill"), item("i3", "pnf_d2"), item("i4", "supine_lift")),
+                ).toPlan(),
+            )
+        val lines = exerciseLines(approved, listOf(game("pnf_d1", 70.0, now)), today, utc)
+        assertEquals("pnf_d2", nextToPlay(lines)?.item?.exerciseKey, "done today and no game are skipped")
+        val allDone = exerciseLines(approved, listOf("pnf_d1", "pnf_d2", "supine_lift").map { game(it, 60.0, now) }, today, utc)
+        assertNull(nextToPlay(allDone), "nothing left to play: no outline")
+        assertTrue(exerciseTileDescription(lines[2], next = true, locked = true).endsWith("locked until your physiotherapist approves the plan"))
     }
 
     @Test
@@ -271,35 +275,6 @@ class PatientLogicTest {
         assertEquals("1", confirmedGradeLabel(assessment(Movement.ELBOW_FLEXION, 1, 1, 1, "plus")))
         assertEquals("–", confirmedGradeLabel(assessment(Movement.ELBOW_FLEXION, 1, 1)))
         assertEquals("Siti", firstName("  Siti Aminah (demo)"))
-    }
-
-    @Test
-    fun todaysShoulderTileHasTheBestLiftOfEachOfTheLastSevenDaysOnTheArm() {
-        val zone = ZoneId.of("Asia/Kuala_Lumpur")
-
-        fun row(
-            at: String,
-            degrees: Double?,
-            side: String = "right",
-            movement: String = Movement.SHOULDER_ABDUCTION.key,
-        ) = MeasurementRow(clientId = at, patientId = "p", movement = movement, side = side, peakAngleDeg = degrees, recordedAt = at)
-        val rows =
-            listOf(
-                row("2026-11-28T01:00:00Z", 50.0),
-                row("2026-12-01T01:00:00Z", 60.0),
-                row("2026-12-01T05:00:00Z", 72.0),
-                row("2026-12-03T02:00:00Z", 80.0),
-                row("2026-12-02T02:00:00Z", 75.0, side = "left"),
-                row("2026-12-02T03:00:00Z", 90.0, movement = Movement.ELBOW_FLEXION.key),
-                row("2026-12-04T02:00:00Z", Double.NaN),
-                row("2026-12-04T03:00:00Z", null),
-                row("not a time", 99.0),
-                row("2026-12-05T02:00:00Z", 200.0),
-            )
-        // 29 Nov to 5 Dec in Kuala Lumpur: 28 Nov is outside the week.
-        assertEquals(listOf(null, null, 72.0, null, 80.0, null, 180.0), weekBest(rows, Side.RIGHT, today, zone), "best per local day, clamped to 180")
-        assertEquals(listOf(null, null, null, 75.0, null, null, null), weekBest(rows, Side.LEFT, today, zone))
-        assertEquals(List(7) { null }, weekBest(emptyList(), Side.RIGHT, today, zone))
     }
 
     @Test

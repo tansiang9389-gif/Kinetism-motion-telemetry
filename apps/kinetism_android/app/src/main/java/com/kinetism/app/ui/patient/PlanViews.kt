@@ -151,7 +151,7 @@ fun PlanCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Pill(status.label, tone = status.tone())
+            Pill(status.word(), tone = status.tone())
             Text("Plan version ${plan.version}", style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
         }
         Spacer(Modifier.height(8.dp))

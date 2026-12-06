@@ -10,6 +10,7 @@ import com.kinetism.domain.clinical.RuleBasedGrader
 import com.kinetism.domain.clinical.Side
 import com.kinetism.domain.clinical.gradeElbowFlexion
 import com.kinetism.domain.clinical.gradeShoulderAbduction
+import com.kinetism.domain.clinical.zoneOf
 import com.kinetism.domain.kinematics.ArmPose
 import com.kinetism.domain.math.Pt
 import com.kinetism.domain.math.Vec3
@@ -191,6 +192,29 @@ class SessionLogicTest {
     }
 
     @Test
+    fun theGradeFanShowsWhatRecordWouldSave() {
+        val small = Anthropometrics(22.0, 18.0, 45.0)
+        for (arm in listOf(Anthropometrics(), small)) {
+            for (move in Movement.entries) {
+                val zones = liveGradeZones(move, arm)
+                // Every hundredth of a degree, so thresholds between the zones' samples are covered too.
+                for (i in 0..18_000) {
+                    val peak = i / 100.0
+                    val recorded = gradeAttempt(AttemptMeasure(move, Side.LEFT, peak, null, peak, 3.0, arm)).grade
+                    assertEquals(recorded, zones.zoneOf(peak)?.grade, "$move at $peak° with $arm")
+                }
+            }
+        }
+        val shoulder = liveGradeZones(Movement.SHOULDER_ABDUCTION, Anthropometrics())
+        assertEquals(listOf(0, 1, 2, 3), shoulder.map { it.grade })
+        assertTrue(
+            fanDescription(Movement.SHOULDER_ABDUCTION, shoulder, currentDeg = 40.0, peakDeg = 88.0)
+                .contains("Now in the grade 2 zone. This try reached the grade 3 zone. Grades 4 and 5 are tested by your physiotherapist."),
+        )
+        assertTrue(fanDescription(Movement.ELBOW_FLEXION, liveGradeZones(Movement.ELBOW_FLEXION, Anthropometrics()), null, 0.0).endsWith("No live data."))
+    }
+
+    @Test
     fun attemptRowsShareOneClientIdAndLabelSimulatorData() {
         val at = Instant.parse("2026-12-05T10:15:30Z")
         val shoulder = measure(Movement.SHOULDER_ABDUCTION, 85.456, pose())
@@ -266,5 +290,32 @@ class SessionLogicTest {
             udpHostHint(listOf("192.168.1.23"), 4210),
         )
         assertTrue(udpHostHint(emptyList(), 4210).contains("same Wi-Fi network"))
+    }
+
+    @Test
+    fun theMmtTestIsTheShoulderTestThenTheElbowTest() {
+        assertEquals(listOf(Movement.SHOULDER_ABDUCTION, Movement.ELBOW_FLEXION), testQueue(MMT_TEST))
+        assertEquals(listOf(Movement.ELBOW_FLEXION), testQueue(Movement.ELBOW_FLEXION.key), "one check measures its movement")
+        assertTrue(testQueue("not_a_check").isEmpty())
+    }
+
+    @Test
+    fun finishingATestOpensTheNextTestThenTheResults() {
+        val session = AssessSession(Side.RIGHT, null)
+        session.stage = AssessStage.LIVE
+        session.showResult = true
+        session.finishTest(tests = 2, calibrated = true)
+        assertEquals(1, session.index)
+        assertEquals(AssessStage.LIVE, session.stage, "still calibrated: straight into the elbow test, as on the desktop")
+        assertFalse(session.showResult)
+        session.finishTest(tests = 2, calibrated = true)
+        assertEquals(AssessStage.SUMMARY, session.stage, "after the last test, the results")
+
+        val lost = AssessSession(Side.RIGHT, null)
+        lost.finishTest(tests = 2, calibrated = false)
+        assertEquals(AssessStage.CALIBRATE, lost.stage, "no degrees without a calibration: it comes first again")
+        val single = AssessSession(Side.RIGHT, null)
+        single.finishTest(tests = 1, calibrated = true)
+        assertEquals(AssessStage.SUMMARY, single.stage)
     }
 }

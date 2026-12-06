@@ -140,9 +140,9 @@ private fun sinceStartIcon(range: RangeSummary): ImageVector? {
     }
 }
 
-/** A muted change line with its arrow drawn as an icon ("↑ 34° since you started"). */
+/** A muted change line with its arrow drawn as an icon ("↑ 34° since you started", "↑ +1 vs last test"). */
 @Composable
-private fun ChangeLine(
+internal fun ChangeLine(
     icon: ImageVector?,
     text: String,
     modifier: Modifier = Modifier,

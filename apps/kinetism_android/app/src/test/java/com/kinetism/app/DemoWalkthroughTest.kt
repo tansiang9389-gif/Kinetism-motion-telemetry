@@ -20,9 +20,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.kinetism.app.ui.patient.exerciseLines
+import com.kinetism.app.ui.patient.mmtTestDoneToday
 import com.kinetism.app.ui.patient.patientPlans
+import com.kinetism.app.ui.patient.testResults
+import com.kinetism.app.ui.patient.todayFlow
 import com.kinetism.app.ui.physio.PatientFlags
+import com.kinetism.app.ui.progress.shortDate
 import com.kinetism.data.demo.DemoSeed
+import com.kinetism.domain.clinical.Movement
+import com.kinetism.domain.clinical.Side
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,17 +112,26 @@ open class DemoWalkthroughTest {
         waitForText("Try the demo")
         shot("01-welcome")
         tap("As a patient and caregiver")
-        // Wait for the plan and today's rounds, which arrive after the first frame.
+        // Wait for the plan, today's rounds and today's MMT test, which arrive after the first frame.
+        val today = LocalDate.now(zone)
         val plan = assertNotNull(patientPlans(world.plans.filter { it.patientId == siti.id }, Instant.now()).current)
-        val done = exerciseLines(plan, world.games.filter { it.patientId == siti.id }, LocalDate.now(zone), zone).count { it.doneToday }
-        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("$done of ${plan.items.size} exercises done today").fetchSemanticsNodes().isNotEmpty() }
+        val lines = exerciseLines(plan, world.games.filter { it.patientId == siti.id }, today, zone)
+        val tests = world.assessments.filter { it.patientId == siti.id }
+        val side = siti.affectedSide?.let(Side::fromKey)
+        val flow = todayFlow(mmtTestDoneToday(tests, side, today, zone), lines, massagesDone = emptySet())
+        waitForText("${flow.done} of ${flow.total} done")
+        val latest = assertNotNull(testResults(tests, Movement.SHOULDER_ABDUCTION, side, zone).lastOrNull())
+        waitForText("Shoulder · ${shortDate(latest.day)}")
         waitForSync()
         // No demo banner: the demo looks like the real app; Me says it is the demo and leaves it.
         compose.onNodeWithText("DEMO", substring = true).assertDoesNotExist()
         shot("02-patient-home")
 
         tab("Exercises")
-        waitForText("My exercise plan")
+        // The plan's picture tiles fill in once the plan and today's rounds are read.
+        val firstExercise = lines.first().title
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription(firstExercise, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Check my arm")
         shot("03-patient-plan")
 
         tab("Progress")
@@ -127,16 +142,17 @@ open class DemoWalkthroughTest {
         waitForText("Sync now")
         shot("05-patient-settings")
 
-        // The arm checks are on the Exercises tab. Measurement screens run a per-frame loop: drive the clock by hand.
+        // The arm checks are tiles on the Exercises tab. Measurement screens run a per-frame loop: drive the clock by hand.
         tab("Exercises")
         compose
-            .onAllNodesWithText("Shoulder: lift to the side")
+            .onAllNodesWithContentDescription("Check the shoulder", substring = true)
             .onFirst()
             .performScrollTo()
+        shot("03b-patient-arm-checks")
         compose.mainClock.autoAdvance = false
-        compose.onAllNodesWithText("Shoulder: lift to the side").onFirst().performClick()
+        compose.onAllNodesWithContentDescription("Check the shoulder", substring = true).onFirst().performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        compose.waitUntil(15_000) { compose.onAllNodes(hasText("Shoulder abduction", substring = true)).fetchSemanticsNodes().isNotEmpty() || compose.onAllNodes(hasText("Check my arm")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Step 1 of 3: Sensors").fetchSemanticsNodes().isNotEmpty() }
         shot("06-patient-assess")
     }
 

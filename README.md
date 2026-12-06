@@ -9,15 +9,17 @@ and a shared Supabase backend.
 > estimates, not measurements.
 
 <p align="center">
-  <img src="docs/android/patient-home.png" width="160" alt="Today: the day's plan as an arc with 1 of 4 exercises done, the next exercise with its Start button, and the shoulder and strength tiles">
-  <img src="docs/android/patient-progress.png" width="160" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, and strength per muscle">
-  <img src="docs/android/physio-patients.png" width="160" alt="The physiotherapist's patients: three counts, search, Needs attention and On track">
-  <img src="docs/android/game-pnf-d2.png" width="160" alt="The 3D fruit-slicing PNF game, played upright, with reps, score and stars, and the shoulder angle">
-  <img src="docs/android/game-result.png" width="160" alt="Round result: score, stars, saved for your physio, and today's plan arc at 3 of 4">
+  <img src="docs/android/patient-home.png" width="140" alt="Today: Welcome, the MMT score with its change since the last test, the shoulder MMT at each test, and Today's exercise flow from the MMT test to the next step">
+  <img src="docs/android/patient-exercises.png" width="140" alt="Exercises: a picture tile per exercise with reps, best score and the helper icon, one ticked and the next outlined">
+  <img src="docs/android/live-measurement.png" width="140" alt="Live MMT: the estimate 3 of 5 in pencil and the grade fan with the arm moving through the grade zones, the zone reached in dashed pencil">
+  <img src="docs/android/patient-progress.png" width="140" alt="Progress: shoulder lift and elbow bend as lines from where the patient started, and strength per muscle">
+  <img src="docs/android/physio-patients.png" width="140" alt="The physiotherapist's patients: three counts, search, Needs attention and On track">
+  <img src="docs/android/game-pnf-d2.png" width="140" alt="The 3D fruit-slicing PNF game, played upright, with reps, score and stars, and the shoulder angle">
 </p>
 
-<p align="center"><em>Kinetism for Android in its demo (synthetic data): Today, Progress, the
-physiotherapist's patients, an exercise game and its result.</em></p>
+<p align="center"><em>Kinetism for Android in its demo (synthetic data): Today's exercise flow, the
+exercises in pictures, the live MMT with its grade fan, Progress, the physiotherapist's patients
+and an exercise game.</em></p>
 
 <p align="center"><strong><a href="https://github.com/tansiang9389-gif/Kinetism-motion-telemetry/releases/download/android-v0.3.0.0/kinetism-android-v0.3.0.0.apk">Download the Android app (APK)</a></strong><br>
 v0.3.0.0 · Android 8.0 or newer · opens the demo, no server needed ·
@@ -45,9 +47,10 @@ v0.3.0.0 · Android 8.0 or newer · opens the demo, no server needed ·
 
 * **Patient with a caregiver:** connect the `Physio_A` Bluetooth pair, a Wi-Fi `KIN1`
   board or the built-in simulator; calibrate (required before every game and every
-  measurement); measure shoulder abduction and elbow flexion with a provisional MMT
-  estimate; play the exercises of the physiotherapist-approved plan as 3D games, held
-  upright on a stand; follow progress; get daily reminders.
+  measurement); follow Today's exercise flow, as in the desktop app: the MMT test
+  (shoulder, then elbow, with the MMT shown live as a provisional estimate), then each
+  exercise of the physiotherapist-approved plan as a 3D game, held upright on a stand,
+  followed by a massage of the arm; follow progress; get daily reminders.
 * **Physiotherapist:** patients grouped by who needs attention, grade confirmation,
   plan approval, invitations, reminders and PDF progress reports.
 

@@ -2,6 +2,7 @@ package com.kinetism.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -401,33 +403,66 @@ fun SegmentBar(
     }
 }
 
-/** Where the user is in a short flow, e.g. Set up, Calibrate, Measure ([current] is 0-based). */
+/**
+ * Where the user is in a short flow (Sensors, Calibrate, Live MMT): an icon per step on a
+ * straight track with its word under it. Done steps are `plan` with a tick, the current one teal
+ * on its tint, the rest faint; the track turns `plan` between done steps. [current] is 0-based.
+ */
 @Composable
 fun StepBar(
     steps: List<String>,
+    icons: List<ImageVector>,
     current: Int,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = "Step ${current + 1} of ${steps.size}: ${steps.getOrElse(current) { "" }}"
-        },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    val palette = Kin.palette
+    val n = steps.size.coerceAtLeast(1)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = "Step ${current + 1} of ${steps.size}: ${steps.getOrElse(current) { "" }}" }
+            .drawBehind {
+                val slot = size.width / n
+                val y = 22.dp.toPx()
+                val gap = 26.dp.toPx()
+                for (i in 0 until n - 1) {
+                    val from = slot * (i + 0.5f) + gap
+                    val to = slot * (i + 1.5f) - gap
+                    if (to > from) {
+                        drawLine(
+                            if (i < current) palette.plan else palette.track,
+                            androidx.compose.ui.geometry.Offset(from, y),
+                            androidx.compose.ui.geometry.Offset(to, y),
+                            3.dp.toPx(),
+                            StrokeCap.Round,
+                        )
+                    }
+                }
+            },
     ) {
-        SegmentBar(steps.size, current, height = 10.dp, currentColor = Kin.Accent)
-        Row(Modifier.fillMaxWidth()) {
-            steps.forEachIndexed { i, step ->
+        steps.forEachIndexed { i, step ->
+            val (fill, tint) =
+                when {
+                    i < current -> palette.plan to palette.canvas
+                    i == current -> palette.tinted(palette.primary) to palette.primary
+                    else -> palette.raised to palette.faint
+                }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .background(fill, CircleShape)
+                        .then(if (i == current) Modifier.border(2.dp, palette.primary, CircleShape) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(if (i < current) KinIcons.Check else icons.getOrElse(i) { KinIcons.Info }, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.height(6.dp))
                 Text(
                     step,
-                    Modifier.weight(1f),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (i == current) Kin.Accent else Kin.Muted,
-                    textAlign =
-                    when (i) {
-                        0 -> TextAlign.Start
-                        steps.lastIndex -> TextAlign.End
-                        else -> TextAlign.Center
-                    },
+                    color = if (i == current) palette.primary else palette.muted,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
