@@ -83,7 +83,7 @@ fun PlansScreen(
             if (state !is PlanState.Pending) {
                 // A new plan needs an arm check first when there is nothing to suggest it from.
                 val checkFirst = !canAsk && canProposePlan(plans)
-                PlanStatusCard(state, canAsk, zone, onCheckArm = if (checkFirst) ({ onAssess(MMT_TEST) }) else null)
+                PlanStatusCard(state, canAsk, zone, waiting = plans.pending.isNotEmpty(), onCheckArm = if (checkFirst) ({ onAssess(MMT_TEST) }) else null)
             }
             for (plan in plans.pending) WaitingPlan(plan, sessions, today, zone)
             if (canAsk) ProposePlanCard(repository, patient.id, level)

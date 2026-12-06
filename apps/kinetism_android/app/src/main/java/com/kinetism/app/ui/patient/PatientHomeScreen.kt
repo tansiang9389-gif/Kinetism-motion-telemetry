@@ -52,7 +52,6 @@ import com.kinetism.app.ui.progress.shortDate
 import com.kinetism.app.ui.session.MMT_TEST
 import com.kinetism.domain.clinical.Movement
 import com.kinetism.domain.clinical.Side
-import com.kinetism.domain.plans.PlanStatus
 import com.kinetism.ui.charts.ChartPoint
 import com.kinetism.ui.charts.LineChart
 import com.kinetism.ui.charts.Series
@@ -145,11 +144,7 @@ fun PatientHomeScreen(
         LinkButton(if (flow.complete) "Warm up: draw the apple" else "Warm up first: draw the apple", KinIcons.Apple) { nav.toPlay(WARMUP_APPLE_ID) }
         if (lines != null) {
             if (plans.pending.isNotEmpty()) Banner("A new plan is waiting for your physiotherapist's approval.", tone = Tone.INFO)
-            plans.declined?.let { declined ->
-                val note = declined.decisionNotes.ifBlank { null }?.let { ": $it" }.orEmpty()
-                val verb = if (declined.status == PlanStatus.REJECTED) "did not approve" else "asked for changes to"
-                Banner("Your physiotherapist $verb plan version ${declined.version}$note", tone = Tone.WARN)
-            }
+            plans.declined?.let { declined -> Banner(declinedPlanLine(declined), tone = Tone.WARN) }
         }
         Spacer(Modifier.height(12.dp))
     }

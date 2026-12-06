@@ -141,6 +141,31 @@ class PatientLogicTest {
     }
 
     @Test
+    fun upNextSaysAllDoneOnlyOnceTheGamesAreDone() {
+        val games = assertNotNull(plan("a", 1, "approved", 3, items = listOf(item("i1", "pnf_d1"), item("i2", "breathing_drill"))).toPlan())
+        assertEquals(
+            "All done today" to "Follow your physio's steps for the rest",
+            nothingToPlayLines(exerciseLines(games, listOf(game("pnf_d1", 70.0, now)), today, utc)),
+        )
+        val noGames = assertNotNull(plan("b", 1, "approved", 3, items = listOf(item("i1", "breathing_drill"), item("i2", "wrist_circles"))).toPlan())
+        assertEquals(
+            "Follow your physio's steps" to "Open an exercise below for its steps",
+            nothingToPlayLines(exerciseLines(noGames, emptyList(), today, utc)),
+            "a fresh day with no game is not \"all done\"",
+        )
+    }
+
+    @Test
+    fun anEndedPlanWithAnotherWaitingSaysSoAndTodayNamesNoPlanVersion() {
+        val rows = listOf(plan("old", 1, "pending", 30), plan("new", 2, "approved", 20, validUntil = now.minus(Duration.ofDays(1))))
+        val plans = patientPlans(rows, now)
+        val state = assertIs<PlanState.Ended>(planState(plans, now))
+        assertEquals("Plan ended" to "A new plan is waiting for approval", planStatusLines(state, canAsk = canProposePlan(plans), zone = utc, waiting = plans.pending.isNotEmpty()))
+        val declined = assertNotNull(plan("v3", 3, "changes_requested", 1, notes = "Fewer reps").toPlan())
+        assertEquals("Your physiotherapist asked for changes to your new plan: Fewer reps", declinedPlanLine(declined))
+    }
+
+    @Test
     fun onlyAnApprovedUnexpiredPlanIsPlayableAndPlansWithoutItemsAreHidden() {
         val rows =
             listOf(

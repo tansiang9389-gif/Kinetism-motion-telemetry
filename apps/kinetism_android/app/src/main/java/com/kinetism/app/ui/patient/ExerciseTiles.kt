@@ -132,12 +132,14 @@ fun exerciseRowDescription(
 /**
  * The Exercises tab's card when no plan can be played, as a title and one line: waiting (with
  * the day it was sent), the physiotherapist's decision with their note, an ended plan or none.
- * Null for a playable plan. [canAsk]: a plan can be asked for from the latest arm check.
+ * Null for a playable plan. [canAsk]: a plan can be asked for from the latest arm check;
+ * [waiting]: another plan already waits for approval, so there is nothing to ask for yet.
  */
 fun planStatusLines(
     state: PlanState,
     canAsk: Boolean,
     zone: ZoneId = ZoneId.systemDefault(),
+    waiting: Boolean = false,
 ): Pair<String, String>? = when (state) {
     is PlanState.Playable -> {
         null
@@ -152,12 +154,32 @@ fun planStatusLines(
     }
 
     is PlanState.Ended -> {
-        "Plan ended" to if (canAsk) "Ask your physiotherapist for a new one" else "Check your arm first"
+        "Plan ended" to
+            when {
+                waiting -> "A new plan is waiting for approval"
+                canAsk -> "Ask your physiotherapist for a new one"
+                else -> "Check your arm first"
+            }
     }
 
     PlanState.NoPlan -> {
-        "No plan yet" to if (canAsk) "Ask your physiotherapist for one" else "Check your arm first"
+        "No plan yet" to
+            when {
+                waiting -> "A new plan is waiting for approval"
+                canAsk -> "Ask your physiotherapist for one"
+                else -> "Check your arm first"
+            }
     }
+}
+
+/**
+ * Up next's title and line once nothing is left to play: every game done today (and whether
+ * exercises without a game remain), or a plan with no game at all, whose steps are in its rows.
+ */
+fun nothingToPlayLines(lines: List<ExerciseLine>): Pair<String, String> = when {
+    lines.none { it.hasGame } -> "Follow your physio's steps" to "Open an exercise below for its steps"
+    lines.all { it.doneToday } -> "All done today" to "Play any again from the list"
+    else -> "All done today" to "Follow your physio's steps for the rest"
 }
 
 private val ArcCount = TextStyle(fontFamily = KinType.metricSmall.fontFamily, fontWeight = KinType.metricSmall.fontWeight, fontSize = 28.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
@@ -237,18 +259,18 @@ fun UpNextCard(
                     Counts(next.item.reps, next.bestScore)
                 }
             } else {
+                val (title, line) = nothingToPlayLines(lines)
                 Column(Modifier.weight(1f)) {
-                    Text("All done today", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                    Text(
-                        if (lines.all { it.doneToday }) "Play any again from the list" else "Follow your physio's steps for the rest",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Kin.Muted,
-                    )
+                    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                    Text(line, style = MaterialTheme.typography.bodyMedium, color = Kin.Muted)
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            PlanArc(lines.size, done, diameter = 84.dp, stroke = 10.dp) {
-                Reading("$done", "/${lines.size}", ArcCount, Kin.Good, unitStyle = ArcUnit, unitColor = Kin.Muted)
+            // A plan without any game has nothing to count: no arc.
+            if (lines.any { it.hasGame }) {
+                Spacer(Modifier.width(8.dp))
+                PlanArc(lines.size, done, diameter = 84.dp, stroke = 10.dp) {
+                    Reading("$done", "/${lines.size}", ArcCount, Kin.Good, unitStyle = ArcUnit, unitColor = Kin.Muted)
+                }
             }
         }
         if (next != null) {
@@ -463,9 +485,10 @@ fun PlanStatusCard(
     state: PlanState,
     canAsk: Boolean,
     zone: ZoneId,
+    waiting: Boolean = false,
     onCheckArm: (() -> Unit)? = null,
 ) {
-    val (title, line) = planStatusLines(state, canAsk, zone) ?: return
+    val (title, line) = planStatusLines(state, canAsk, zone, waiting) ?: return
     KCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

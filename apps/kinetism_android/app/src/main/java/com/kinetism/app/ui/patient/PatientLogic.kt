@@ -179,6 +179,13 @@ fun planStateText(state: PlanState): Pair<String, String> = when (state) {
 /** The rationale sent with a rule-based plan suggestion (desktop wording). */
 fun planRationale(level: Int): String = "Rule-based suggestion for exercise level $level"
 
+/** Today's line about a newer plan the physiotherapist declined, with their note (no plan version: the patient never sees one). */
+fun declinedPlanLine(plan: Plan): String {
+    val note = plan.decisionNotes.ifBlank { null }?.let { ": $it" }.orEmpty()
+    val verb = if (plan.status == PlanStatus.REJECTED) "did not approve" else "asked for changes to"
+    return "Your physiotherapist $verb your new plan$note"
+}
+
 /** The suggested exercises as plan rows (desktop `item_row`): empty instructions are not sent. */
 fun suggestedPlanItems(level: Int): List<PlanItemRow> = suggestItems(level).map {
     PlanItemRow(
